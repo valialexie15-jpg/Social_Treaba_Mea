@@ -392,7 +392,7 @@ async function answerCall(){
 
     const receiverId=pendingOffer.senderId;
 
-    pendingCandidates=[];
+   
     await setupPeer(receiverId);
 
     await peer.setRemoteDescription(
