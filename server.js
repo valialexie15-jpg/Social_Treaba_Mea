@@ -327,10 +327,61 @@ app.get("/api/posts/:id/comments", async (req, res) => {
   res.json(result.rows);
 });
 
+
+const onlineUsers = new Map();
+
 io.on("connection", (socket) => {
+
   socket.on("join-user", (userId) => {
+    if (!userId) return;
+
     socket.join("user-" + userId);
+
+    onlineUsers.set(String(userId), {
+      userId: String(userId),
+      sockets: new Set([
+        ...(onlineUsers.get(String(userId))?.sockets || []),
+        socket.id
+      ])
+    });
+
+    io.emit("online-members", Array.from(onlineUsers.values()).map(u => ({
+      userId: u.userId
+    })));
   });
+
+  socket.on("private-message", (data) => {
+    if (!data.receiverId || !data.content) return;
+    io.to("user-" + data.receiverId).emit("private-message", data);
+  });
+
+  socket.on("call-user", (data) => {
+    io.to("user-" + data.receiverId).emit("incoming-call", data);
+  });
+
+  socket.on("call-signal", (data) => {
+    io.to("user-" + data.receiverId).emit("call-signal", data);
+  });
+
+  socket.on("end-call", (data) => {
+    io.to("user-" + data.receiverId).emit("end-call", data);
+  });
+
+  socket.on("disconnect", () => {
+    for (const [userId, user] of onlineUsers) {
+      user.sockets.delete(socket.id);
+
+      if (user.sockets.size === 0) {
+        onlineUsers.delete(userId);
+      }
+    }
+
+    io.emit("online-members", Array.from(onlineUsers.values()).map(u => ({
+      userId: u.userId
+    })));
+  });
+});
+
 
   socket.on("private-message", (data) => {
     if (!data.receiverId || !data.content) return;
