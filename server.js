@@ -129,7 +129,53 @@ function authenticate(req, res, next) {
     res.status(401).json({ error: "Autentificare necesară" });
   }
 }
+app.post("/api/duels", authenticate, upload.single("video"), async (req, res) => {
+  try {
+    const opponentId = Number(req.body.opponentId);
 
+    if (!opponentId || opponentId === Number(req.user.id) || !req.file) {
+      return res.status(400).json({error:"Alege un adversar și încarcă videoclipul."});
+    }
+
+    const opponent = await pool.query("SELECT id FROM users WHERE id=$1", [opponentId]);
+    if (!opponent.rowCount) {
+      return res.status(404).json({error:"Adversarul nu există."});
+    }
+
+    const result = await pool.query(
+      `INSERT INTO video_duels(challenger_id,opponent_id,challenger_video)
+       VALUES($1,$2,$3) RETURNING id`,
+      [req.user.id, opponentId, "/uploads/" + req.file.filename]
+    );
+
+    res.json({message:"Provocare trimisă!", duelId:result.rows[0].id});
+  } catch(e) {
+    console.error(e);
+    res.status(500).json({error:"Nu s-a putut crea duelul."});
+  }
+});
+
+app.post("/api/duels/:id/submit", authenticate, upload.single("video"), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({error:"Încarcă un videoclip."});
+
+    const result = await pool.query(
+      `UPDATE video_duels
+       SET opponent_video=$1, status='active',
+           expires_at=NOW() + INTERVAL '2 minutes'
+       WHERE id=$2 AND opponent_id=$3 AND status='waiting'
+       RETURNING id`,
+      ["/uploads/" + req.file.filename, req.params.id, req.user.id]
+    );
+
+    if (!result.rowCount) return res.status(404).json({error:"Duelul nu există sau nu este pentru contul tău."});
+
+    res.json({message:"Duelul a început! Aveți 2 minute de vot."});
+  } catch(e) {
+    console.error(e);
+    res.status(500).json({error:"Nu s-a putut trimite videoclipul."});
+  }
+});
 app.get("/api/health", (req, res) => {
   res.json({ status: "online", app: "Social_Treaba_Mea" });
 });
