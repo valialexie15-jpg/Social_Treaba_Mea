@@ -374,9 +374,10 @@ socket.on("join-user", async (userId) => {
 
 
     io.emit("online-members", Array.from(onlineUsers.values()).map(u => ({
-      userId: u.userId
-    })));
-  });
+  userId: u.userId,
+  name: u.name || "Membru",
+  avatar: u.avatar || "/default-avatar.png"
+})));
 
   socket.on("private-message", (data) => {
     if (!data.receiverId || !data.content) return;
