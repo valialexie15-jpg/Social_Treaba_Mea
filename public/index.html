@@ -280,22 +280,22 @@ function connectSocket(){
  });
  socket.on("call-signal",async data=>{
   try{
-    if(!peer)return;
-
-    if(data.signal.type==="answer"){
-      await peer.setRemoteDescription(
-        new RTCSessionDescription(data.signal)
-      );
-      await flushCandidates();
-    }
-    else if(data.signal.candidate){
-      if(peer.remoteDescription){
+    if(data.signal.candidate){
+      if(peer && peer.remoteDescription){
         await peer.addIceCandidate(
           new RTCIceCandidate(data.signal)
         );
       }else{
         pendingCandidates.push(data.signal);
       }
+      return;
+    }
+
+    if(data.signal.type==="answer" && peer){
+      await peer.setRemoteDescription(
+        new RTCSessionDescription(data.signal)
+      );
+      await flushCandidates();
     }
   }catch(e){
     console.error("Eroare semnal video:",e);
