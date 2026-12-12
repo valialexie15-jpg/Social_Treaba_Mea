@@ -482,6 +482,29 @@ function endCall(notify=true){
 }
 
 if(token)init();
+ async function loadDuels(){
+  const box=document.getElementById("duelsList");
+  box.innerHTML="Se încarcă duelurile...";
+  try{
+    const response=await fetch("/api/duels",{
+      headers:{Authorization:"Bearer "+localStorage.getItem("token")}
+    });
+    const duels=await response.json();
+    if(!Array.isArray(duels)||duels.length===0){
+      box.innerHTML="Nu există dueluri momentan.";
+      return;
+    }
+    box.innerHTML=duels.map(d=>`
+      <div class="card">
+        <h3>${d.challenger_name} VS ${d.opponent_name}</h3>
+        <p>Voturi: ${d.votes1||0} - ${d.votes2||0}</p>
+        <p>Durată: 2 minute</p>
+      </div>
+    `).join("");
+  }catch(error){
+    box.innerHTML="Nu s-au putut încărca duelurile.";
+  }
+                            }
 </script>
 </body>
 </html>
