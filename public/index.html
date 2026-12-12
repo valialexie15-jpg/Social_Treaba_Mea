@@ -112,6 +112,8 @@ let socket=null;
 let peer=null;
 let localStream=null;
 let pendingOffer=null;
+let pendingCandidates=[];
+let callReceiverActive=null;
 
 async function request(url,options={}){
  const response=await fetch(API+url,{
