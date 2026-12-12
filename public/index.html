@@ -190,10 +190,15 @@ function logout(){
 }
 
 function showPage(page){
- ["home","messages","live","profile"].forEach(id=>
-  document.getElementById(id).classList.toggle("hidden",id!==page)
- );
+  ["home","messages","live","profile","duels"].forEach(id=>{
+    document.getElementById(id).classList.toggle("hidden",id!==page);
+  });
+
+  if(page==="duels"){
+    loadDuels();
+  }
 }
+ 
 function renderMyAvatar(){
  const img=document.getElementById("myAvatar");
  if(!img)return;
