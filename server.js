@@ -299,3 +299,33 @@ initDatabase()
     console.error("Database startup error:", err);
     process.exit(1);
   });
+app.post("/api/me/avatar", authenticate, async (req, res) => {
+  try {
+    const avatar = req.body.avatar;
+
+    if (
+      typeof avatar !== "string" ||
+      !/^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(avatar)
+    ) {
+      return res.status(400).json({ error: "Alege o fotografie validă." });
+    }
+
+    if (avatar.length > 8 * 1024 * 1024) {
+      return res.status(413).json({ error: "Fotografia este prea mare." });
+    }
+
+    const result = await pool.query(
+      "UPDATE users SET avatar=$1 WHERE id=$2 RETURNING id,name,email,avatar",
+      [avatar, req.user.id]
+    );
+
+    if (!result.rowCount) {
+      return res.status(404).json({ error: "Utilizator negăsit." });
+    }
+
+    res.json({ user: result.rows[0] });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Nu s-a putut salva fotografia." });
+  }
+});
