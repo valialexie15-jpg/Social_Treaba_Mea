@@ -385,6 +385,39 @@ async function loadComments(id,container){
 function connectSocket(){
  socket=io();
  socket.emit("join-user",me.id);
+ 
+ socket.on("online-members", async members => {
+  const list = document.getElementById("onlineList");
+  const count = document.getElementById("onlineCount");
+
+  count.textContent = members.length;
+  list.innerHTML = "";
+
+  members.forEach(member => {
+    const item = document.createElement("div");
+    item.style.display = "flex";
+    item.style.alignItems = "center";
+    item.style.gap = "10px";
+    item.style.padding = "8px";
+
+    const avatar = document.createElement("img");
+    avatar.src = member.avatar || "/default-avatar.png";
+    avatar.style.width = "40px";
+    avatar.style.height = "40px";
+    avatar.style.borderRadius = "50%";
+    avatar.style.objectFit = "cover";
+
+    const name = document.createElement("strong");
+    name.textContent = member.name || "Membru";
+
+    const status = document.createElement("span");
+    status.textContent = "🟢 Online";
+
+    item.append(avatar, name, status);
+    list.appendChild(item);
+  });
+ });
+ 
  socket.on("private-message",data=>{
   const p=document.createElement("p");
   p.textContent="Mesaj de la "+data.senderId+": "+data.content;
