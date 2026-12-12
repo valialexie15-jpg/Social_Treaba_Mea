@@ -350,6 +350,80 @@ io.on("connection", (socket) => {
   });
 });
 
+// EDITARE POSTARE - doar autorul poate modifica
+app.patch("/api/posts/:id", authenticate, async (req, res) => {
+  try {
+    const content = String(req.body.content || "").trim();
+
+    if (!content) {
+      return res.status(400).json({ error: "Textul nu poate fi gol." });
+    }
+
+    const result = await pool.query(
+      "UPDATE posts SET content = $1 WHERE id = $2 AND user_id = $3 RETURNING *",
+      [content, req.params.id, req.user.id]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: "Postarea nu există sau nu îți aparține." });
+    }
+
+    res.json({ success: true, post: result.rows[0] });
+  } catch (error) {
+    console.error("Eroare editare postare:", error);
+    res.status(500).json({ error: "Nu s-a putut modifica postarea." });
+  }
+});
+
+// ȘTERGERE POSTARE - doar autorul poate șterge
+app.delete("/api/posts/:id", authenticate, async (req, res) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const post = await client.query(
+      "SELECT media_url FROM posts WHERE id = $1 AND user_id = $2",
+      [req.params.id, req.user.id]
+    );
+
+    if (post.rowCount === 0) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Postarea nu există sau nu îți aparține." });
+    }
+
+    await client.query("DELETE FROM comments WHERE post_id = $1", [req.params.id]);
+    await client.query("DELETE FROM likes WHERE post_id = $1", [req.params.id]);
+    await client.query("DELETE FROM posts WHERE id = $1 AND user_id = $2", [
+      req.params.id,
+      req.user.id
+    ]);
+
+    await client.query("COMMIT");
+
+    const mediaUrl = post.rows[0].media_url;
+
+    if (mediaUrl && mediaUrl.startsWith("/uploads/")) {
+      const fs = require("fs");
+      const filePath = path.join(uploadDir, path.basename(mediaUrl));
+
+      fs.promises.unlink(filePath).catch(error => {
+        if (error.code !== "ENOENT") {
+          console.error("Eroare ștergere fișier:", error);
+        }
+      });
+    }
+
+    res.json({ success: true });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("Eroare ștergere postare:", error);
+    res.status(500).json({ error: "Nu s-a putut șterge postarea." });
+  } finally {
+    client.release();
+  }
+});
+
 app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
