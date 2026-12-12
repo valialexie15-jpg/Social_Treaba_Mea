@@ -257,9 +257,25 @@ async function loadPosts(){
   posts.forEach(p=>{
    const el=document.createElement("article");
    el.className="card post";
-   const author=document.createElement("strong");
-   author.textContent=p.name;
-   el.appendChild(author);
+   const authorBox=document.createElement("div");
+authorBox.style.display="flex";
+authorBox.style.alignItems="center";
+authorBox.style.gap="10px";
+authorBox.style.marginBottom="10px";
+
+const avatar=document.createElement("img");
+avatar.src=p.avatar || "/default-avatar.png";
+avatar.style.width="42px";
+avatar.style.height="42px";
+avatar.style.borderRadius="50%";
+avatar.style.objectFit="cover";
+
+const author=document.createElement("strong");
+author.textContent=p.name;
+
+authorBox.append(avatar,author);
+el.appendChild(authorBox);
+  
    const date=document.createElement("p");
    date.className="muted";
    date.textContent=new Date(p.created_at).toLocaleString("ro-RO");
