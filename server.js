@@ -1,0 +1,301 @@
+const express = require("express");
+const http = require("http");
+const path = require("path");
+const cors = require("cors");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const { Pool } = require("pg");
+const { Server } = require("socket.io");
+const { OAuth2Client } = require("google-auth-library");
+const multer = require("multer");
+const fs = require("fs");
+
+const app = express();
+const server = http.createServer(app);
+
+const PORT = process.env.PORT || 3000;
+const JWT_SECRET = process.env.JWT_SECRET || "change-this-secret";
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
+
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.DATABASE_URL
+    ? { rejectUnauthorized: false }
+    : false
+});
+
+const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
+
+app.use(cors());
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static(path.join(__dirname, "public")));
+
+const io = new Server(server, {
+  cors: { origin: "*" }
+});
+
+const uploadDir = path.join(__dirname, "uploads");
+if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir);
+
+app.use("/uploads", express.static(uploadDir));
+
+const storage = multer.diskStorage({
+  destination: uploadDir,
+  filename: (req, file, cb) => {
+    cb(null, Date.now() + "-" + file.originalname.replace(/[^a-zA-Z0-9._-]/g, "_"));
+  }
+});
+
+const upload = multer({
+  storage,
+  limits: { fileSize: 50 * 1024 * 1024 }
+});
+
+async function initDatabase() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS users (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      email TEXT UNIQUE NOT NULL,
+      password TEXT,
+      avatar TEXT,
+      created_at TIMESTAMP DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS posts (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      content TEXT,
+      media_url TEXT,
+      media_type TEXT,
+      created_at TIMESTAMP DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS likes (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      post_id INTEGER REFERENCES posts(id) ON DELETE CASCADE,
+      UNIQUE(user_id, post_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS comments (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      post_id INTEGER REFERENCES posts(id) ON DELETE CASCADE,
+      content TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS messages (
+      id SERIAL PRIMARY KEY,
+      sender_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      receiver_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      content TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT NOW()
+    );
+  `);
+
+  console.log("Database ready");
+}
+
+function authenticate(req, res, next) {
+  const header = req.headers.authorization || "";
+  const token = header.startsWith("Bearer ")
+    ? header.slice(7)
+    : "";
+
+  try {
+    req.user = jwt.verify(token, JWT_SECRET);
+    next();
+  } catch {
+    res.status(401).json({ error: "Autentificare necesară" });
+  }
+}
+
+app.get("/api/health", (req, res) => {
+  res.json({ status: "online", app: "Social_Treaba_Mea" });
+});
+
+app.post("/api/register", async (req, res) => {
+  try {
+    const { name, email, password } = req.body;
+    if (!name || !email || !password || password.length < 8) {
+      return res.status(400).json({ error: "Date invalide. Parola trebuie să aibă minimum 8 caractere." });
+    }
+
+    const hash = await bcrypt.hash(password, 12);
+    const result = await pool.query(
+      "INSERT INTO users(name,email,password) VALUES($1,$2,$3) RETURNING id,name,email",
+      [name, email.toLowerCase(), hash]
+    );
+
+    const user = result.rows[0];
+    const token = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET);
+    res.json({ user, token });
+  } catch (e) {
+    res.status(400).json({ error: "Contul există deja sau datele sunt invalide." });
+  }
+});
+
+app.post("/api/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    const result = await pool.query(
+      "SELECT * FROM users WHERE email=$1",
+      [email.toLowerCase()]
+    );
+
+    const user = result.rows[0];
+    if (!user || !user.password || !(await bcrypt.compare(password, user.password))) {
+      return res.status(401).json({ error: "Email sau parolă incorectă" });
+    }
+
+    const token = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET);
+    res.json({
+      user: { id: user.id, name: user.name, email: user.email },
+      token
+    });
+  } catch {
+    res.status(500).json({ error: "Eroare server" });
+  }
+});
+
+app.post("/api/google-login", async (req, res) => {
+  try {
+    const ticket = await googleClient.verifyIdToken({
+      idToken: req.body.credential,
+      audience: GOOGLE_CLIENT_ID
+    });
+
+    const payload = ticket.getPayload();
+    const result = await pool.query(
+      `INSERT INTO users(name,email,avatar)
+       VALUES($1,$2,$3)
+       ON CONFLICT(email) DO UPDATE SET
+       name=EXCLUDED.name, avatar=EXCLUDED.avatar
+       RETURNING id,name,email,avatar`,
+      [payload.name, payload.email.toLowerCase(), payload.picture]
+    );
+
+    const user = result.rows[0];
+    const token = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET);
+    res.json({ user, token });
+  } catch {
+    res.status(401).json({ error: "Autentificare Google eșuată" });
+  }
+});
+
+app.get("/api/me", authenticate, async (req, res) => {
+  const result = await pool.query(
+    "SELECT id,name,email,avatar FROM users WHERE id=$1",
+    [req.user.id]
+  );
+  res.json(result.rows[0] || null);
+});
+
+app.post("/api/posts", authenticate, upload.single("media"), async (req, res) => {
+  try {
+    const media = req.file ? "/uploads/" + req.file.filename : null;
+    const type = req.file
+      ? (req.file.mimetype.startsWith("video/") ? "video" : "image")
+      : null;
+
+    const result = await pool.query(
+      `INSERT INTO posts(user_id,content,media_url,media_type)
+       VALUES($1,$2,$3,$4) RETURNING *`,
+      [req.user.id, req.body.content || "", media, type]
+    );
+    res.json(result.rows[0]);
+  } catch {
+    res.status(500).json({ error: "Postarea nu a putut fi publicată" });
+  }
+});
+
+app.get("/api/posts", async (req, res) => {
+  const result = await pool.query(`
+    SELECT p.*, u.name, u.avatar,
+    (SELECT COUNT(*) FROM likes l WHERE l.post_id=p.id) AS likes,
+    (SELECT COUNT(*) FROM comments c WHERE c.post_id=p.id) AS comments
+    FROM posts p
+    JOIN users u ON u.id=p.user_id
+    ORDER BY p.created_at DESC
+  `);
+  res.json(result.rows);
+});
+
+app.post("/api/posts/:id/like", authenticate, async (req, res) => {
+  const result = await pool.query(
+    `INSERT INTO likes(user_id,post_id)
+     VALUES($1,$2)
+     ON CONFLICT(user_id,post_id) DO NOTHING
+     RETURNING id`,
+    [req.user.id, req.params.id]
+  );
+
+  if (!result.rowCount) {
+    await pool.query(
+      "DELETE FROM likes WHERE user_id=$1 AND post_id=$2",
+      [req.user.id, req.params.id]
+    );
+  }
+  res.json({ liked: !!result.rowCount });
+});
+
+app.post("/api/posts/:id/comments", authenticate, async (req, res) => {
+  const content = (req.body.content || "").trim();
+  if (!content) return res.status(400).json({ error: "Comentariu gol" });
+
+  const result = await pool.query(
+    `INSERT INTO comments(user_id,post_id,content)
+     VALUES($1,$2,$3) RETURNING *`,
+    [req.user.id, req.params.id, content]
+  );
+  res.json(result.rows[0]);
+});
+
+app.get("/api/posts/:id/comments", async (req, res) => {
+  const result = await pool.query(
+    `SELECT c.*,u.name,u.avatar FROM comments c
+     JOIN users u ON u.id=c.user_id
+     WHERE c.post_id=$1 ORDER BY c.created_at ASC`,
+    [req.params.id]
+  );
+  res.json(result.rows);
+});
+
+io.on("connection", (socket) => {
+  socket.on("join-user", (userId) => {
+    socket.join("user-" + userId);
+  });
+
+  socket.on("private-message", (data) => {
+    if (!data.receiverId || !data.content) return;
+    io.to("user-" + data.receiverId).emit("private-message", data);
+  });
+
+  socket.on("call-user", (data) => {
+    io.to("user-" + data.receiverId).emit("incoming-call", data);
+  });
+
+  socket.on("call-signal", (data) => {
+    io.to("user-" + data.receiverId).emit("call-signal", data);
+  });
+
+  socket.on("end-call", (data) => {
+    io.to("user-" + data.receiverId).emit("end-call", data);
+  });
+});
+
+app.get("*", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+
+initDatabase()
+  .then(() => server.listen(PORT, "0.0.0.0", () => {
+    console.log("Social_Treaba_Mea online on port " + PORT);
+  }))
+  .catch(err => {
+    console.error("Database startup error:", err);
+    process.exit(1);
+  });
