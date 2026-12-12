@@ -1,1 +1,16 @@
-
+{
+  "name": "Social Treaba Mea",
+  "short_name": "SL",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#101522",
+  "theme_color": "#19243a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
