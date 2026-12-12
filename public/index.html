@@ -302,20 +302,54 @@ function sendMessage(){
 }
 
 async function setupPeer(receiverId){
- peer=new RTCPeerConnection({
-  iceServers:[{urls:"stun:stun.l.google.com:19302"}]
- });
- peer.onicecandidate=e=>{
-  if(e.candidate)socket.emit("call-signal",{
-   receiverId,signal:e.candidate
+  callReceiverActive=receiverId;
+  peer=new RTCPeerConnection({
+    iceServers:[{urls:"stun:stun.l.google.com:19302"}]
   });
- };
- peer.ontrack=e=>{
-  document.getElementById("remoteVideo").srcObject=e.streams[0];
- };
- localStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
- document.getElementById("localVideo").srcObject=localStream;
- localStream.getTracks().forEach(track=>peer.addTrack(track,localStream));
+
+  peer.onicecandidate=e=>{
+    if(e.candidate){
+      socket.emit("call-signal",{
+        receiverId:callReceiverActive,
+        signal:e.candidate
+      });
+    }
+  };
+
+  peer.ontrack=e=>{
+    const remote=document.getElementById("remoteVideo");
+    if(e.streams && e.streams[0]){
+      remote.srcObject=e.streams[0];
+    }else{
+      if(!remote.srcObject) remote.srcObject=new MediaStream();
+      remote.srcObject.addTrack(e.track);
+    }
+    remote.play().catch(()=>{});
+  };
+
+  peer.onconnectionstatechange=()=>{
+    document.getElementById("callStatus").textContent=
+      "Conexiune video: "+peer.connectionState;
+  };
+
+  localStream=await navigator.mediaDevices.getUserMedia({
+    video:true,
+    audio:true
+  });
+
+  document.getElementById("localVideo").srcObject=localStream;
+
+  localStream.getTracks().forEach(track=>{
+    peer.addTrack(track,localStream);
+  });
+}
+
+async function flushCandidates(){
+  if(!peer || !peer.remoteDescription)return;
+  while(pendingCandidates.length){
+    const candidate=pendingCandidates.shift();
+    await peer.addIceCandidate(new RTCIceCandidate(candidate));
+  }
 }
 
 async function startCall(){
