@@ -95,6 +95,15 @@ h2{font-size:20px}
 <section id="profile" class="hidden">
 <div class="card">
 <h2>👤 Profilul meu</h2>
+ <div style="display:flex;align-items:center;gap:12px;margin:14px 0">
+  <img id="myAvatar" class="avatar" src="" alt="Avatar" style="width:76px;height:76px">
+  <div style="flex:1">
+    <label for="avatarFile" class="muted">Fotografia de profil</label>
+    <input id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+    <button onclick="uploadAvatar()">Încarcă / schimbă poza</button>
+    <p id="avatarStatus" class="muted"></p>
+  </div>
+</div>
 <div id="profileInfo"></div>
 <p class="muted">ID utilizator: <span id="myId"></span></p>
 <button onclick="loadPosts()">Reîncarcă postările</button>
