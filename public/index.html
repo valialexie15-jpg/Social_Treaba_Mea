@@ -281,7 +281,47 @@ async function loadPosts(){
    const comment=document.createElement("button");
    comment.textContent="💬 Comentarii ("+p.comments+")";
    comment.onclick=()=>loadComments(p.id,el);
-   actions.append(like,comment);
+   
+if (Number(p.user_id) === Number(me.id)) {
+  const edit = document.createElement("button");
+  edit.textContent = "✏️ Editează";
+
+  edit.onclick = async () => {
+    const content = prompt("Editează textul postării:", p.content || "");
+    if (content === null) return;
+
+    try {
+      await request("/posts/" + p.id, {
+        method: "PATCH",
+        body: JSON.stringify({ content })
+      });
+      alert("Postarea a fost modificată!");
+      loadPosts();
+    } catch (e) {
+      alert(e.message);
+    }
+  };
+
+  const remove = document.createElement("button");
+  remove.textContent = "🗑️ Șterge";
+
+  remove.onclick = async () => {
+    if (!confirm("Sigur vrei să ștergi această postare?")) return;
+
+    try {
+      await request("/posts/" + p.id, { method: "DELETE" });
+      alert("Postarea a fost ștearsă!");
+      loadPosts();
+    } catch (e) {
+      alert(e.message);
+    }
+  };
+
+  actions.append(like, comment, edit, remove);
+} else {
+  actions.append(like, comment);
+}
+
    el.appendChild(actions);
    feed.appendChild(el);
   });
