@@ -53,7 +53,24 @@ const upload = multer({
 });
 
 async function initDatabase() {
-  await pool.query(`
+  await pool.query(`CREATE TABLE IF NOT EXISTS video_duels (
+  id SERIAL PRIMARY KEY,
+  challenger_id INTEGER REFERENCES users(id),
+  opponent_id INTEGER REFERENCES users(id),
+  challenger_video TEXT,
+  opponent_video TEXT,
+  status TEXT DEFAULT 'waiting',
+  expires_at TIMESTAMP,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS video_duel_votes (
+  id SERIAL PRIMARY KEY,
+  duel_id INTEGER REFERENCES video_duels(id) ON DELETE CASCADE,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  choice INTEGER NOT NULL,
+  UNIQUE(duel_id, user_id)
+);
     CREATE TABLE IF NOT EXISTS users (
       id SERIAL PRIMARY KEY,
       name TEXT NOT NULL,
