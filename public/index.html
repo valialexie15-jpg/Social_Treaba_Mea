@@ -365,16 +365,26 @@ async function flushCandidates(){
 }
 
 async function startCall(){
- try{
-  const receiverId=Number(document.getElementById("callReceiver").value);
-  if(!receiverId)return alert("Introdu ID-ul destinatarului.");
-  await setupPeer(receiverId);
-  const offer=await peer.createOffer();
-  await peer.setLocalDescription(offer);
-  socket.emit("call-user",{receiverId,senderId:me.id,offer});
-  socket.emit("call-signal",{receiverId,signal:offer});
-  document.getElementById("callStatus").textContent="Apel inițiat.";
- }catch(e){alert("Nu s-a putut porni camera: "+e.message)}
+  try{
+    const receiverId=Number(document.getElementById("callReceiver").value);
+    if(!receiverId)return alert("Introdu ID-ul destinatarului.");
+
+    pendingCandidates=[];
+    await setupPeer(receiverId);
+
+    const offer=await peer.createOffer();
+    await peer.setLocalDescription(offer);
+
+    socket.emit("call-user",{
+      receiverId,
+      senderId:me.id,
+      offer
+    });
+
+    document.getElementById("callStatus").textContent="Apel inițiat. Așteptăm răspunsul...";
+  }catch(e){
+    alert("Nu s-a putut porni apelul: "+e.message);
+  }
 }
 async function answerCall(){
   try{
