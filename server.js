@@ -332,18 +332,46 @@ const onlineUsers = new Map();
 
 io.on("connection", (socket) => {
 
-  socket.on("join-user", (userId) => {
-    if (!userId) return;
+  
+socket.on("join-user", async (userId) => {
+  if (!userId) return;
 
-    socket.join("user-" + userId);
+  try {
+    const result = await pool.query(
+      "SELECT id, name, avatar FROM users WHERE id = $1",
+      [userId]
+    );
 
-    onlineUsers.set(String(userId), {
-      userId: String(userId),
+    if (!result.rows.length) return;
+
+    const member = result.rows[0];
+    const id = String(member.id);
+
+    socket.join("user-" + id);
+
+    onlineUsers.set(id, {
+      userId: id,
+      name: member.name,
+      avatar: member.avatar,
       sockets: new Set([
-        ...(onlineUsers.get(String(userId))?.sockets || []),
+        ...(onlineUsers.get(id)?.sockets || []),
         socket.id
       ])
     });
+
+    io.emit("online-members",
+      Array.from(onlineUsers.values()).map(u => ({
+        userId: u.userId,
+        name: u.name,
+        avatar: u.avatar
+      }))
+    );
+
+  } catch (error) {
+    console.error("Eroare membri online:", error);
+  }
+});
+
 
     io.emit("online-members", Array.from(onlineUsers.values()).map(u => ({
       userId: u.userId
