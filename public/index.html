@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Social_Treaba_Mea</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101522;color:#fff;font-family:Arial,sans-serif}
+header{background:#19243a;padding:15px;position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:21px;font-weight:bold;color:#58b7ff}
+button{border:0;border-radius:9px;padding:11px 15px;background:#1877f2;color:white;font-weight:bold;cursor:pointer}
+input,textarea{width:100%;padding:13px;border:1px solid #35445e;border-radius:9px;background:#202c40;color:white;margin:6px 0}
+main{max-width:650px;margin:auto;padding:14px}
+.card{background:#19243a;border-radius:13px;padding:15px;margin-bottom:14px}
+.nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#19243a;padding:9px;position:sticky;top:57px;z-index:4}
+.nav button{padding:10px 3px;font-size:12px}
+.hidden{display:none!important}
+.post img,.post video{width:100%;border-radius:10px;margin-top:10px;max-height:500px;object-fit:contain}
+.muted{color:#aab8cf;font-size:13px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions button{background:#293c5b}
+.avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;vertical-align:middle}
+#feed{margin-top:15px}
+#auth{max-width:430px;margin:50px auto;padding:20px}
+h2{font-size:20px}
+#status{color:#75d6a0}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">🌐 Social_Treaba_Mea</div>
+<button onclick="logout()">Ieșire</button>
+</header>
+
+<div id="auth" class="card">
+<h2>Bine ai venit!</h2>
+<p class="muted">Creează cont sau conectează-te.</p>
+<input id="name" placeholder="Numele tău">
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Parolă (minimum 8 caractere)">
+<button onclick="register()">Creează cont</button>
+<button onclick="login()" style="background:#344968">Conectare</button>
+<p id="authmsg"></p>
+</div>
+
+<div id="app" class="hidden">
+<div class="nav">
+<button onclick="showPage('home')">🏠 Acasă</button>
+<button onclick="showPage('messages')">💬 Mesaje</button>
+<button onclick="showPage('live')">📹 LIVE</button>
+<button onclick="showPage('profile')">👤 Profil</button>
+</div>
+
+<main>
+<section id="home">
+<div class="card">
+<h2>Ce mai faci?</h2>
+<textarea id="postText" placeholder="Scrie o postare..."></textarea>
+<input id="media" type="file" accept="image/*,video/*">
+<button onclick="publish()">Publică postarea</button>
+<p id="postStatus" class="muted"></p>
+</div>
+<h2>Postări recente</h2>
+<div id="feed">Se încarcă postările...</div>
+</section>
+
+<section id="messages" class="hidden">
+<div class="card">
+<h2>💬 Mesaje private</h2>
+<input id="receiver" type="number" placeholder="ID-ul utilizatorului destinatar">
+<textarea id="messageText" placeholder="Scrie mesajul..."></textarea>
+<button onclick="sendMessage()">Trimite mesaj</button>
+<div id="messagesList"></div>
+</div>
+</section>
+
+<section id="live" class="hidden">
+<div class="card">
+<h2>📹 Apel video</h2>
+<p class="muted">Introdu ID-ul persoanei pe care dorești să o apelezi.</p>
+<input id="callReceiver" type="number" placeholder="ID utilizator">
+<button onclick="startCall()">Pornește apelul</button>
+<button onclick="answerCall()">Acceptă apelul</button>
+<button onclick="endCall()">Închide apelul</button>
+<p id="callStatus"></p>
+<div style="display:grid;gap:10px">
+<video id="localVideo" autoplay muted playsinline style="width:100%"></video>
+<video id="remoteVideo" autoplay playsinline style="width:100%"></video>
+</div>
+</div>
+</section>
+
+<section id="profile" class="hidden">
+<div class="card">
+<h2>👤 Profilul meu</h2>
+<div id="profileInfo"></div>
+<p class="muted">ID utilizator: <span id="myId"></span></p>
+<button onclick="loadPosts()">Reîncarcă postările</button>
+</div>
+</section>
+</main>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const API="/api";
+let token=localStorage.getItem("stm_token");
+let me=null;
+let socket=null;
+let peer=null;
+let localStream=null;
+let pendingOffer=null;
+
+async function request(url,options={}){
+ const response=await fetch(API+url,{
+  ...options,
+  headers:{
+   ...(options.body instanceof FormData?{}:{"Content-Type":"application/json"}),
+   ...(token?{Authorization:"Bearer "+token}:{}),
+   ...(options.headers||{})
+  }
+ });
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||"Eroare");
+ return data;
+}
+
+async function register(){
+ try{
+  const data=await request("/register",{method:"POST",body:JSON.stringify({
+   name:document.getElementById("name").value,
+   email:document.getElementById("email").value,
+   password:document.getElementById("password").value
+  })});
+  token=data.token;
+  localStorage.setItem("stm_token",token);
+  await init();
+ }catch(e){document.getElementById("authmsg").textContent=e.message}
+}
+
+async function login(){
+ try{
+  const data=await request("/login",{method:"POST",body:JSON.stringify({
+   email:document.getElementById("email").value,
+   password:document.getElementById("password").value
+  })});
+  token=data.token;
+  localStorage.setItem("stm_token",token);
+  await init();
+ }catch(e){document.getElementById("authmsg").textContent=e.message}
+}
+
+async function init(){
+ try{
+  me=await request("/me");
+  if(!me)throw Error("Cont inexistent");
+  document.getElementById("auth").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+  document.getElementById("myId").textContent=me.id;
+  document.getElementById("profileInfo").textContent=me.name+" • "+me.email;
+  connectSocket();
+  await loadPosts();
+ }catch(e){
+  logout();
+ }
+}
+
+function logout(){
+ localStorage.removeItem("stm_token");
+ token=null;
+ location.reload();
+}
+
+function showPage(page){
+ ["home","messages","live","profile"].forEach(id=>
+  document.getElementById(id).classList.toggle("hidden",id!==page)
+ );
+}
+
+async function publish(){
+ const status=document.getElementById("postStatus");
+ try{
+  const form=new FormData();
+  form.append("content",document.getElementById("postText").value);
+  const file=document.getElementById("media").files[0];
+  if(file)form.append("media",file);
+  await request("/posts",{method:"POST",body:form});
+  document.getElementById("postText").value="";
+  document.getElementById("media").value="";
+  status.textContent="Postare publicată!";
+  await loadPosts();
+ }catch(e){status.textContent=e.message}
+}
+
+async function loadPosts(){
+ const feed=document.getElementById("feed");
+ try{
+  const posts=await request("/posts");
+  feed.innerHTML="";
+  if(!posts.length){feed.textContent="Nu există încă postări. Fii primul care publică!";return}
+  posts.forEach(p=>{
+   const el=document.createElement("article");
+   el.className="card post";
+   const author=document.createElement("strong");
+   author.textContent=p.name;
+   el.appendChild(author);
+   const date=document.createElement("p");
+   date.className="muted";
+   date.textContent=new Date(p.created_at).toLocaleString("ro-RO");
+   el.appendChild(date);
+   const content=document.createElement("p");
+   content.textContent=p.content||"";
+   el.appendChild(content);
+   if(p.media_url){
+    const media=document.createElement(p.media_type==="video"?"video":"img");
+    media.src=p.media_url;
+    if(p.media_type==="video"){media.controls=true}
+    el.appendChild(media);
+   }
+   const actions=document.createElement("div");
+   actions.className="actions";
+   const like=document.createElement("button");
+   like.textContent="❤️ "+p.likes;
+   like.onclick=async()=>{try{await request("/posts/"+p.id+"/like",{method:"POST"});loadPosts()}catch(e){alert(e.message)}};
+   const comment=document.createElement("button");
+   comment.textContent="💬 Comentarii ("+p.comments+")";
+   comment.onclick=()=>loadComments(p.id,el);
+   actions.append(like,comment);
+   el.appendChild(actions);
+   feed.appendChild(el);
+  });
+ }catch(e){feed.textContent=e.message}
+}
+
+async function loadComments(id,container){
+ let area=container.querySelector(".comment-area");
+ if(area){area.remove();return}
+ area=document.createElement("div");
+ area.className="comment-area";
+ const input=document.createElement("input");
+ input.placeholder="Scrie un comentariu";
+ const btn=document.createElement("button");
+ btn.textContent="Trimite";
+ const list=document.createElement("div");
+ area.append(input,btn,list);
+ container.appendChild(area);
+ btn.onclick=async()=>{
+  try{
+   await request("/posts/"+id+"/comments",{method:"POST",body:JSON.stringify({content:input.value})});
+   input.value="";
+   loadComments(id,container);
+   loadComments(id,container);
+  }catch(e){alert(e.message)}
+ };
+ try{
+  const comments=await request("/posts/"+id+"/comments");
+  comments.forEach(c=>{
+   const p=document.createElement("p");
+   p.textContent=c.name+": "+c.content;
+   list.appendChild(p);
+  });
+ }catch(e){}
+}
+
+function connectSocket(){
+ socket=io();
+ socket.emit("join-user",me.id);
+ socket.on("private-message",data=>{
+  const p=document.createElement("p");
+  p.textContent="Mesaj de la "+data.senderId+": "+data.content;
+  document.getElementById("messagesList").appendChild(p);
+ });
+ socket.on("incoming-call",async data=>{
+  document.getElementById("callStatus").textContent="Apel primit de la "+data.senderId;
+  pendingOffer=data;
+ });
+ socket.on("call-signal",async data=>{
+  try{
+   if(data.signal.type==="answer"&&peer){
+    await peer.setRemoteDescription(data.signal);
+   }else if(data.signal.candidate&&peer){
+    await peer.addIceCandidate(data.signal);
+   }else if(data.signal.type==="offer"){
+    pendingOffer=data;
+   }
+  }catch(e){console.error(e)}
+ });
+ socket.on("end-call",()=>endCall(false));
+}
+
+function sendMessage(){
+ const receiverId=Number(document.getElementById("receiver").value);
+ const content=document.getElementById("messageText").value.trim();
+ if(!receiverId||!content)return alert("Completează destinatarul și mesajul.");
+ socket.emit("private-message",{receiverId,content,senderId:me.id});
+ document.getElementById("messagesList").textContent="Mesaj trimis către "+receiverId;
+ document.getElementById("messageText").value="";
+}
+
+async function setupPeer(receiverId){
+ peer=new RTCPeerConnection({
+  iceServers:[{urls:"stun:stun.l.google.com:19302"}]
+ });
+ peer.onicecandidate=e=>{
+  if(e.candidate)socket.emit("call-signal",{
+   receiverId,signal:e.candidate
+  });
+ };
+ peer.ontrack=e=>{
+  document.getElementById("remoteVideo").srcObject=e.streams[0];
+ };
+ localStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+ document.getElementById("localVideo").srcObject=localStream;
+ localStream.getTracks().forEach(track=>peer.addTrack(track,localStream));
+}
+
+async function startCall(){
+ try{
+  const receiverId=Number(document.getElementById("callReceiver").value);
+  if(!receiverId)return alert("Introdu ID-ul destinatarului.");
+  await setupPeer(receiverId);
+  const offer=await peer.createOffer();
+  await peer.setLocalDescription(offer);
+  socket.emit("call-user",{receiverId,senderId:me.id,offer});
+  socket.emit("call-signal",{receiverId,signal:offer});
+  document.getElementById("callStatus").textContent="Apel inițiat.";
+ }catch(e){alert("Nu s-a putut porni camera: "+e.message)}
+}
+
+async function answerCall(){
+ try{
+  if(!pendingOffer)return alert("Nu ai un apel în așteptare.");
+  const receiverId=pendingOffer.senderId;
+  await setupPeer(receiverId);
+  await peer.setRemoteDescription(pendingOffer.offer||pendingOffer.signal);
+  const answer=await peer.createAnswer();
+  await peer.setLocalDescription(answer);
+  socket.emit("call-signal",{receiverId,signal:answer});
+  document.getElementById("callStatus").textContent="Apel conectat.";
+  pendingOffer=null;
+ }catch(e){alert("Nu s-a putut accepta apelul: "+e.message)}
+}
+
+function endCall(notify=true){
+ if(notify){
+  const receiverId=Number(document.getElementById("callReceiver").value);
+  if(receiverId&&socket)socket.emit("end-call",{receiverId});
+ }
+ if(peer){peer.close();peer=null}
+ if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}
+ document.getElementById("localVideo").srcObject=null;
+ document.getElementById("remoteVideo").srcObject=null;
+ document.getElementById("callStatus").textContent="Apel închis.";
+}
+
+if(token)init();
+</script>
+</body>
+</html>
