@@ -538,7 +538,31 @@ function connectSocket(){
     alert("Duelul s-a încheiat!");
     currentDuelId = null;
   });
+socket.on("duel-invitation", data => {
+  const accept = confirm(
+    "Ai primit o invitație la duel LIVE! Vrei să accepți?"
+  );
 
+  if (accept) {
+    socket.emit("duel-accept", {
+      inviteId: data.inviteId
+    });
+  } else {
+    socket.emit("duel-refuse", {
+      inviteId: data.inviteId
+    });
+  }
+});
+
+socket.on("duel-started", duel => {
+  currentDuelId = duel.id;
+  alert("Duelul LIVE a început! Durată: 2 minute.");
+  loadDuels();
+});
+
+socket.on("duel-refused", () => {
+  alert("Invitația la duel a fost refuzată.");
+});
   // Membri online
   socket.on("online-members", async members => {
     const list = document.getElementById("onlineList");
