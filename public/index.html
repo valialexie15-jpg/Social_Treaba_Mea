@@ -615,29 +615,36 @@ socket.on("duel-refused", () => {
     pendingOffer = data;
   });
 
-  socket.on("call-signal", async data => {
-    try{
-      if(data.signal.candidate){
-        if(peer && peer.remoteDescription){
-          await peer.addIceCandidate(
-            new RTCIceCandidate(data.signal)
-          );
-        }else{
-          pendingCandidates.push(data.signal);
-          return;
-        }
-      }
+socket.on("call-signal", async data => {
+  try {
+    if (!data || !data.signal) return;
 
-      if(data.signal.type === "answer" && peer){
-        await peer.setRemoteDescription(
-          new RTCSessionDescription(data.signal)
-        );
-        await flushCandidates();
-      }
-    }catch(e){
-      console.error("Eroare semnal video:", e);
+    const signal = data.signal;
+
+    if (signal.type === "answer") {
+      if (!peer) return;
+
+      await peer.setRemoteDescription(
+        new RTCSessionDescription(signal)
+      );
+
+      await flushCandidates();
+      return;
     }
-  });
+
+    if (signal.candidate) {
+      if (peer && peer.remoteDescription) {
+        await peer.addIceCandidate(
+          new RTCIceCandidate(signal)
+        );
+      } else {
+        pendingCandidates.push(signal);
+      }
+    }
+  } catch (e) {
+    console.error("Eroare semnal video:", e);
+  }
+});
 
   socket.on("end-call", () => endCall(false));
 }
