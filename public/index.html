@@ -739,7 +739,7 @@ async function answerCall(){
 
    
     await setupPeer(receiverId);
-
+console.log("OFERTA PRIMITĂ:", pendingOffer.offer);
     await peer.setRemoteDescription(
       new RTCSessionDescription(pendingOffer.offer)
     );
