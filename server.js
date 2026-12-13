@@ -329,7 +329,7 @@ app.get("/api/posts/:id/comments", async (req, res) => {
 
 
 const onlineUsers = new Map();
-
+const activeDuels = new Map();
 function broadcastOnlineMembers() {
   const members = Array.from(onlineUsers.values()).map(user => ({
     userId: user.userId,
