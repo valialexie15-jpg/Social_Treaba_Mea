@@ -395,7 +395,65 @@ io.on("connection", (socket) => {
   socket.on("end-call", (data) => {
     io.to("user-" + data.receiverId).emit("end-call", data);
   });
+// ===== DUELURI LIVE =====
 
+  socket.on("duel-create", (data) => {
+    const duelId = "duel-" + Date.now();
+
+    const duel = {
+      id: duelId,
+      player1: data.player1,
+      player2: data.player2,
+      viewers: [],
+      scores: {},
+      emojis: [],
+      startedAt: Date.now(),
+      duration: 120000
+    };
+
+    activeDuels.set(duelId, duel);
+
+    io.emit("duel-list-update", Array.from(activeDuels.values()));
+  });
+
+  socket.on("duel-join", (data) => {
+    const duel = activeDuels.get(data.duelId);
+    if (!duel) return;
+
+    socket.join(data.duelId);
+
+    if (!duel.viewers.includes(data.userId)) {
+      duel.viewers.push(data.userId);
+    }
+
+    io.to(data.duelId).emit("duel-viewers-update", duel.viewers);
+  });
+
+  socket.on("duel-emoji", (data) => {
+    const duel = activeDuels.get(data.duelId);
+    if (!duel) return;
+
+    if (!["❤️", "😂", "🔥", "👏", "😍", "👍"].includes(data.emoji)) return;
+
+    const reaction = {
+      userId: data.userId,
+      emoji: data.emoji
+    };
+
+    duel.emojis.push(reaction);
+
+    io.to(data.duelId).emit("duel-new-emoji", reaction);
+  });
+
+  socket.on("duel-end", (data) => {
+    const duel = activeDuels.get(data.duelId);
+    if (!duel) return;
+
+    activeDuels.delete(data.duelId);
+
+    io.emit("duel-list-update", Array.from(activeDuels.values()));
+    io.to(data.duelId).emit("duel-finished", duel);
+  });
   socket.on("disconnect", () => {
     for (const [userId, user] of onlineUsers) {
       user.sockets.delete(socket.id);
