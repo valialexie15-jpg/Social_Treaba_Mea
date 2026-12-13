@@ -194,8 +194,7 @@ function showDuelEmoji(reaction){
     feed.lastChild.remove();
   }
 }
- function displayDuels(duels){
-  function displayDuelMembers(members){
+function displayDuelMembers(members){
   const list = document.getElementById("duelMembersList");
   if(!list) return;
 
@@ -226,6 +225,8 @@ function showDuelEmoji(reaction){
     list.appendChild(row);
   });
 }
+
+function displayDuels(duels){
   const list = document.getElementById("duelsList");
   if(!list) return;
 
