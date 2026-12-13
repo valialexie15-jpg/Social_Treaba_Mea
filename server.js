@@ -397,6 +397,47 @@ socket.data.userId = id;
     io.to("user-" + data.receiverId).emit("end-call", data);
   });
 // ===== DUELURI LIVE =====
+ socket.on("duel-accept", (data) => {
+  if (!data || !data.inviteId) return;
+
+  const invite = pendingDuelInvites.get(data.inviteId);
+  const userId = socket.data.userId;
+
+  if (!invite || userId !== invite.receiverId) return;
+
+  pendingDuelInvites.delete(data.inviteId);
+
+  const player1 = onlineUsers.get(invite.senderId);
+  const player2 = onlineUsers.get(invite.receiverId);
+
+  if (!player1 || !player2) return;
+
+  const duelId = "duel-" + Date.now();
+
+  const duel = {
+    id: duelId,
+    player1: {
+      userId: invite.senderId,
+      name: player1.name
+    },
+    player2: {
+      userId: invite.receiverId,
+      name: player2.name
+    },
+    viewers: [],
+    scores: {},
+    emojis: [],
+    startedAt: Date.now(),
+    duration: 120000
+  };
+
+  activeDuels.set(duelId, duel);
+
+  io.emit("duel-list-update", Array.from(activeDuels.values()));
+
+  io.to("user-" + invite.senderId).emit("duel-started", duel);
+  io.to("user-" + invite.receiverId).emit("duel-started", duel);
+});
   socket.on("duel-invite", (data) => {
   if (!data || !data.receiverId) return;
 
