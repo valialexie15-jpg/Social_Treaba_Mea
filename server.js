@@ -393,12 +393,14 @@ io.on("connection", (socket) => {
   });
 
   // APEL VIDEO
-  socket.on("call-user", (data) => {
-    if (!data || !data.receiverId) return;
-    io.to("user-" + data.receiverId).emit("incoming-call", {
-      senderId: socket.data.userId
-    });
+socket.on("call-user", (data) => {
+  if (!data || !data.receiverId || !data.offer) return;
+
+  io.to("user-" + data.receiverId).emit("incoming-call", {
+    senderId: socket.data.userId,
+    offer: data.offer
   });
+});
 
   socket.on("call-signal", (data) => {
     if (!data || !data.receiverId || !data.signal) return;
