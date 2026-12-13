@@ -355,7 +355,7 @@ io.on("connection", (socket) => {
 
       const member = result.rows[0];
       const id = String(member.id);
-
+socket.data.userId = id;
       socket.join("user-" + id);
 
       let user = onlineUsers.get(id);
