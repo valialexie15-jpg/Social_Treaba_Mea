@@ -118,9 +118,35 @@ h2{font-size:20px}
 <button onclick="loadPosts()">Reîncarcă postările</button>
 </div>
 <section id="duels" class="hidden">
-  <h2>⚔️ Dueluri video</h2>
+  <h2>⚔️ Dueluri video LIVE</h2>
+
   <p>Durata duelului: 2 minute</p>
+
+  <div class="duel-controls">
+    <button onclick="loadDuels()">🔄 Actualizează duelurile</button>
+  </div>
+
+  <h3>🔥 Dueluri în desfășurare</h3>
   <div id="duelsList"></div>
+
+  <h3>👥 Membri disponibili</h3>
+  <div id="duelMembersList"></div>
+
+  <h3>📺 Spectatori LIVE</h3>
+  <div id="duelViewers"></div>
+
+  <h3>😀 Emoji pentru duel</h3>
+  <div id="duelEmojiButtons">
+    <button onclick="sendDuelEmoji('❤️')">❤️</button>
+    <button onclick="sendDuelEmoji('😂')">😂</button>
+    <button onclick="sendDuelEmoji('🔥')">🔥</button>
+    <button onclick="sendDuelEmoji('👏')">👏</button>
+    <button onclick="sendDuelEmoji('😍')">😍</button>
+    <button onclick="sendDuelEmoji('👍')">👍</button>
+  </div>
+
+  <div id="duelEmojiFeed"></div>
+</section>
 </section>
 </main>
 </div>
