@@ -162,7 +162,38 @@ let localStream=null;
 let pendingOffer=null;
 let pendingCandidates=[];
 let callReceiverActive=null;
+// ===== SISTEM DUELURI LIVE =====
 
+let currentDuelId = null;
+let duelTimer = null;
+
+function loadDuels(){
+  if(!socket) return;
+  socket.emit("duel-list-request");
+}
+
+function sendDuelEmoji(emoji){
+  if(!socket || !currentDuelId || !me) return;
+
+  socket.emit("duel-emoji", {
+    duelId: currentDuelId,
+    userId: me.id,
+    emoji: emoji
+  });
+}
+
+function showDuelEmoji(reaction){
+  const feed = document.getElementById("duelEmojiFeed");
+  if(!feed) return;
+
+  const item = document.createElement("div");
+  item.textContent = reaction.emoji;
+  feed.prepend(item);
+
+  while(feed.children.length > 30){
+    feed.lastChild.remove();
+  }
+}
 async function request(url,options={}){
  const response=await fetch(API+url,{
   ...options,
