@@ -445,6 +445,20 @@ socket.data.userId = id;
     senderId: socket.data.userId
   });
 });
+  socket.on("duel-refuse", (data) => {
+  if (!data || !data.inviteId) return;
+
+  const invite = pendingDuelInvites.get(data.inviteId);
+  const userId = socket.data.userId;
+
+  if (!invite || userId !== invite.receiverId) return;
+
+  pendingDuelInvites.delete(data.inviteId);
+
+  io.to("user-" + invite.senderId).emit("duel-refused", {
+    receiverId: userId
+  });
+});
 socket.on("duel-list-request", () => {
   socket.emit(
     "duel-list-update",
