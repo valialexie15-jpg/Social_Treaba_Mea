@@ -194,6 +194,46 @@ function showDuelEmoji(reaction){
     feed.lastChild.remove();
   }
 }
+ function displayDuels(duels){
+  const list = document.getElementById("duelsList");
+  if(!list) return;
+
+  list.innerHTML = "";
+
+  if(!duels.length){
+    list.textContent = "Nu există dueluri LIVE momentan.";
+    return;
+  }
+
+  duels.forEach(duel => {
+    const card = document.createElement("div");
+    card.className = "duel-card";
+
+    const title = document.createElement("h3");
+    title.textContent =
+      (duel.player1?.name || "Membru 1") +
+      " ⚔️ " +
+      (duel.player2?.name || "Membru 2");
+
+    const viewers = document.createElement("p");
+    viewers.textContent =
+      "Spectatori: " + (duel.viewers?.length || 0);
+
+    const watch = document.createElement("button");
+    watch.textContent = "📺 Urmărește duelul";
+
+    watch.onclick = () => {
+      currentDuelId = duel.id;
+      socket.emit("duel-join", {
+        duelId: duel.id,
+        userId: me.id
+      });
+    };
+
+    card.append(title, viewers, watch);
+    list.appendChild(card);
+  });
+}
 async function request(url,options={}){
  const response=await fetch(API+url,{
   ...options,
