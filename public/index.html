@@ -484,6 +484,12 @@ function connectSocket(){
  socket.on("connect", () => {
    console.log("Conectat la server:", socket.id);
    socket.emit("join-user", me.id);
+  function connectSocket(){
+ socket=io();
+
+ socket.on("connect", () => {
+   console.log("Conectat la server:", socket.id);
+   socket.emit("join-user", me.id);
  });
  
  socket.on("online-members", async members => {
