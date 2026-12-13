@@ -396,7 +396,12 @@ io.on("connection", (socket) => {
     io.to("user-" + data.receiverId).emit("end-call", data);
   });
 // ===== DUELURI LIVE =====
-
+socket.on("duel-list-request", () => {
+  socket.emit(
+    "duel-list-update",
+    Array.from(activeDuels.values())
+  );
+});
   socket.on("duel-create", (data) => {
     const duelId = "duel-" + Date.now();
 
