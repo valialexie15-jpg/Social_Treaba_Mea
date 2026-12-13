@@ -195,6 +195,37 @@ function showDuelEmoji(reaction){
   }
 }
  function displayDuels(duels){
+  function displayDuelMembers(members){
+  const list = document.getElementById("duelMembersList");
+  if(!list) return;
+
+  list.innerHTML = "";
+
+  members.forEach(member => {
+    if(String(member.userId) === String(me.id)) return;
+
+    const row = document.createElement("div");
+    row.style.display = "flex";
+    row.style.alignItems = "center";
+    row.style.gap = "10px";
+    row.style.padding = "10px";
+
+    const name = document.createElement("strong");
+    name.textContent = member.name || "Membru";
+
+    const invite = document.createElement("button");
+    invite.textContent = "⚔️ Invită la duel";
+
+    invite.onclick = () => {
+      socket.emit("duel-invite", {
+        receiverId: member.userId
+      });
+    };
+
+    row.append(name, invite);
+    list.appendChild(row);
+  });
+}
   const list = document.getElementById("duelsList");
   if(!list) return;
 
