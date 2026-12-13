@@ -739,6 +739,7 @@ async function answerCall(){
 
    
     await setupPeer(receiverId);
+   alert("CAMERA PORNITĂ: " + localStream.getTracks().map(t => t.kind).join(", "));
 console.log("OFERTA PRIMITĂ:", pendingOffer.offer);
     await peer.setRemoteDescription(
       new RTCSessionDescription(pendingOffer.offer)
