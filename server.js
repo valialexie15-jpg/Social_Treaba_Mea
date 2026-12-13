@@ -438,11 +438,27 @@ socket.data.userId = id;
   io.to("user-" + invite.senderId).emit("duel-started", duel);
   io.to("user-" + invite.receiverId).emit("duel-started", duel);
 });
-  socket.on("duel-invite", (data) => {
-  if (!data || !data.receiverId) return;
+ socket.on("duel-invite", (data) => {
+  const senderId = socket.data.userId;
 
-  io.to("user-" + data.receiverId).emit("duel-invitation", {
-    senderId: socket.data.userId
+  if (!senderId || !data || !data.receiverId) return;
+
+  const receiverId = String(data.receiverId);
+
+  if (senderId === receiverId) return;
+  if (!onlineUsers.has(receiverId)) return;
+
+  const inviteId = "invite-" + Date.now() + "-" + senderId;
+
+  pendingDuelInvites.set(inviteId, {
+    senderId,
+    receiverId,
+    createdAt: Date.now()
+  });
+
+  io.to("user-" + receiverId).emit("duel-invitation", {
+    inviteId,
+    senderId
   });
 });
   socket.on("duel-refuse", (data) => {
