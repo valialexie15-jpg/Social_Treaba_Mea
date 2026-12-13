@@ -343,12 +343,13 @@ function broadcastOnlineMembers() {
 
 io.on("connection", (socket) => {
 
+  // CONECTARE MEMBRU
   socket.on("join-user", async (userId) => {
     if (!userId) return;
 
     try {
       const result = await pool.query(
-        "SELECT id, name, avatar FROM users WHERE id = $1",
+        "SELECT id, name, avatar FROM users WHERE id=$1",
         [userId]
       );
 
@@ -356,7 +357,8 @@ io.on("connection", (socket) => {
 
       const member = result.rows[0];
       const id = String(member.id);
-socket.data.userId = id;
+
+      socket.data.userId = id;
       socket.join("user-" + id);
 
       let user = onlineUsers.get(id);
@@ -380,123 +382,91 @@ socket.data.userId = id;
     }
   });
 
+  // MESAJE PRIVATE
   socket.on("private-message", (data) => {
-    if (!data.receiverId || !data.content) return;
-    io.to("user-" + data.receiverId).emit("private-message", data);
+    if (!data || !data.receiverId || !data.content) return;
+
+    io.to("user-" + data.receiverId).emit("private-message", {
+      senderId: socket.data.userId,
+      content: data.content
+    });
   });
 
+  // APEL VIDEO
   socket.on("call-user", (data) => {
-    io.to("user-" + data.receiverId).emit("incoming-call", data);
+    if (!data || !data.receiverId) return;
+    io.to("user-" + data.receiverId).emit("incoming-call", {
+      senderId: socket.data.userId
+    });
   });
 
   socket.on("call-signal", (data) => {
-    io.to("user-" + data.receiverId).emit("call-signal", data);
+    if (!data || !data.receiverId || !data.signal) return;
+
+    io.to("user-" + data.receiverId).emit("call-signal", {
+      signal: data.signal
+    });
   });
 
   socket.on("end-call", (data) => {
-    io.to("user-" + data.receiverId).emit("end-call", data);
-  });
-// ===== DUELURI LIVE =====
- socket.on("duel-accept", (data) => {
-  if (!data || !data.inviteId) return;
+    if (!data || !data.receiverId) return;
 
-  const invite = pendingDuelInvites.get(data.inviteId);
-  const userId = socket.data.userId;
-
-  if (!invite || userId !== invite.receiverId) return;
-
-  pendingDuelInvites.delete(data.inviteId);
-
-  const player1 = onlineUsers.get(invite.senderId);
-  const player2 = onlineUsers.get(invite.receiverId);
-
-  if (!player1 || !player2) return;
-
-  const duelId = "duel-" + Date.now();
-
-  const duel = {
-    id: duelId,
-    player1: {
-      userId: invite.senderId,
-      name: player1.name
-    },
-    player2: {
-      userId: invite.receiverId,
-      name: player2.name
-    },
-    viewers: [],
-    scores: {},
-    emojis: [],
-    startedAt: Date.now(),
-    duration: 120000
-  };
-
-  activeDuels.set(duelId, duel);
-setTimeout(() => {
-  const activeDuel = activeDuels.get(duelId);
-
-  if (!activeDuel) return;
-
-  activeDuels.delete(duelId);
-
-  io.to(duelId).emit("duel-finished", activeDuel);
-  io.emit("duel-list-update", Array.from(activeDuels.values()));
-}, 120000);
-  io.emit("duel-list-update", Array.from(activeDuels.values()));
-
-  io.to("user-" + invite.senderId).emit("duel-started", duel);
-  io.to("user-" + invite.receiverId).emit("duel-started", duel);
-});
- socket.on("duel-invite", (data) => {
-  const senderId = socket.data.userId;
-
-  if (!senderId || !data || !data.receiverId) return;
-
-  const receiverId = String(data.receiverId);
-
-  if (senderId === receiverId) return;
-  if (!onlineUsers.has(receiverId)) return;
-
-  const inviteId = "invite-" + Date.now() + "-" + senderId;
-
-  pendingDuelInvites.set(inviteId, {
-    senderId,
-    receiverId,
-    createdAt: Date.now()
+    io.to("user-" + data.receiverId).emit("end-call");
   });
 
-  io.to("user-" + receiverId).emit("duel-invitation", {
-    inviteId,
-    senderId
+  // INVITATIE LA DUEL
+  socket.on("duel-invite", (data) => {
+    const senderId = socket.data.userId;
+
+    if (!senderId || !data || !data.receiverId) return;
+
+    const receiverId = String(data.receiverId);
+
+    if (senderId === receiverId) return;
+    if (!onlineUsers.has(receiverId)) return;
+
+    const inviteId = "invite-" + Date.now() + "-" + senderId;
+
+    pendingDuelInvites.set(inviteId, {
+      senderId,
+      receiverId,
+      createdAt: Date.now()
+    });
+
+    io.to("user-" + receiverId).emit("duel-invitation", {
+      inviteId,
+      senderId
+    });
   });
-});
-  socket.on("duel-refuse", (data) => {
-  if (!data || !data.inviteId) return;
 
-  const invite = pendingDuelInvites.get(data.inviteId);
-  const userId = socket.data.userId;
+  // ACCEPTARE DUEL
+  socket.on("duel-accept", (data) => {
+    if (!data || !data.inviteId) return;
 
-  if (!invite || userId !== invite.receiverId) return;
+    const invite = pendingDuelInvites.get(data.inviteId);
+    const userId = socket.data.userId;
 
-  pendingDuelInvites.delete(data.inviteId);
+    if (!invite || userId !== invite.receiverId) return;
 
-  io.to("user-" + invite.senderId).emit("duel-refused", {
-    receiverId: userId
-  });
-});
-socket.on("duel-list-request", () => {
-  socket.emit(
-    "duel-list-update",
-    Array.from(activeDuels.values())
-  );
-});
-  socket.on("duel-create", (data) => {
+    pendingDuelInvites.delete(data.inviteId);
+
+    const player1 = onlineUsers.get(invite.senderId);
+    const player2 = onlineUsers.get(invite.receiverId);
+
+    if (!player1 || !player2) return;
+
     const duelId = "duel-" + Date.now();
 
     const duel = {
       id: duelId,
-      player1: data.player1,
-      player2: data.player2,
+      player1: {
+        userId: invite.senderId,
+        name: player1.name
+      },
+      player2: {
+        userId: invite.receiverId,
+        name: player2.name
+      },
       viewers: [],
       scores: {},
       emojis: [],
@@ -506,40 +476,86 @@ socket.on("duel-list-request", () => {
 
     activeDuels.set(duelId, duel);
 
+    io.in("user-" + invite.senderId).socketsJoin(duelId);
+    io.in("user-" + invite.receiverId).socketsJoin(duelId);
+
     io.emit("duel-list-update", Array.from(activeDuels.values()));
-  });
-socket.on("duel-invite", (data) => {
-  const senderId = socket.data.userId;
 
-  if (!senderId || !data || !data.receiverId) return;
+    io.to("user-" + invite.senderId).emit("duel-started", duel);
+    io.to("user-" + invite.receiverId).emit("duel-started", duel);
 
-  const receiverId = String(data.receiverId);
+    setTimeout(() => {
+      const activeDuel = activeDuels.get(duelId);
+      if (!activeDuel) return;
 
-  if (senderId === receiverId) return;
+      activeDuels.delete(duelId);
 
-  if (!onlineUsers.has(receiverId)) return;
+      io.to(duelId).emit("duel-finished", activeDuel);
+      io.emit("duel-list-update", Array.from(activeDuels.values()));
 
-  const inviteId = "invite-" + Date.now() + "-" + senderId;
-
-  pendingDuelInvites.set(inviteId, {
-    senderId,
-    receiverId,
-    createdAt: Date.now()
+    }, 120000);
   });
 
-  io.to("user-" + receiverId).emit("duel-invitation", {
-    inviteId,
-    senderId
+  // REFUZARE INVITATIE
+  socket.on("duel-refuse", (data) => {
+    if (!data || !data.inviteId) return;
+
+    const invite = pendingDuelInvites.get(data.inviteId);
+    const userId = socket.data.userId;
+
+    if (!invite || userId !== invite.receiverId) return;
+
+    pendingDuelInvites.delete(data.inviteId);
+
+    io.to("user-" + invite.senderId).emit("duel-refused", {
+      receiverId: userId
+    });
   });
 
-  socket.on("duel-emoji", (data) => {
+  // LISTA DUELURI
+  socket.on("duel-list-request", () => {
+    socket.emit(
+      "duel-list-update",
+      Array.from(activeDuels.values())
+    );
+  });
+
+  // INTRARE SPECTATOR IN DUEL
+  socket.on("duel-join", (data) => {
+    if (!data || !data.duelId || !socket.data.userId) return;
+
     const duel = activeDuels.get(data.duelId);
     if (!duel) return;
+
+    const userId = socket.data.userId;
+
+    const isPlayer =
+      duel.player1.userId === userId ||
+      duel.player2.userId === userId;
+
+    socket.join(data.duelId);
+
+    if (!isPlayer && !duel.viewers.includes(userId)) {
+      duel.viewers.push(userId);
+    }
+
+    io.to(data.duelId).emit(
+      "duel-viewers-update",
+      duel.viewers
+    );
+  });
+
+  // EMOJI DUEL
+  socket.on("duel-emoji", (data) => {
+    if (!data || !data.duelId || !data.emoji) return;
+
+    const duel = activeDuels.get(data.duelId);
+    if (!duel || !socket.rooms.has(data.duelId)) return;
 
     if (!["❤️", "😂", "🔥", "👏", "😍", "👍"].includes(data.emoji)) return;
 
     const reaction = {
-      userId: data.userId,
+      userId: socket.data.userId,
       emoji: data.emoji
     };
 
@@ -548,22 +564,42 @@ socket.on("duel-invite", (data) => {
     io.to(data.duelId).emit("duel-new-emoji", reaction);
   });
 
+  // INCHIDERE DUEL
   socket.on("duel-end", (data) => {
+    if (!data || !data.duelId) return;
+
     const duel = activeDuels.get(data.duelId);
     if (!duel) return;
 
+    const userId = socket.data.userId;
+
+    const isPlayer =
+      duel.player1.userId === userId ||
+      duel.player2.userId === userId;
+
+    if (!isPlayer) return;
+
     activeDuels.delete(data.duelId);
 
-    io.emit("duel-list-update", Array.from(activeDuels.values()));
     io.to(data.duelId).emit("duel-finished", duel);
+    io.emit("duel-list-update", Array.from(activeDuels.values()));
   });
+
+  // DECONECTARE
   socket.on("disconnect", () => {
+
     for (const [userId, user] of onlineUsers) {
       user.sockets.delete(socket.id);
 
       if (user.sockets.size === 0) {
         onlineUsers.delete(userId);
       }
+    }
+
+    for (const duel of activeDuels.values()) {
+      duel.viewers = duel.viewers.filter(
+        id => id !== socket.data.userId
+      );
     }
 
     broadcastOnlineMembers();
