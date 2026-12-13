@@ -330,48 +330,54 @@ app.get("/api/posts/:id/comments", async (req, res) => {
 
 const onlineUsers = new Map();
 
+function broadcastOnlineMembers() {
+  const members = Array.from(onlineUsers.values()).map(user => ({
+    userId: user.userId,
+    name: user.name,
+    avatar: user.avatar || "/default-avatar.png"
+  }));
+
+  io.emit("online-members", members);
+}
+
 io.on("connection", (socket) => {
 
-  
-socket.on("join-user", async (userId) => {
-  if (!userId) return;
+  socket.on("join-user", async (userId) => {
+    if (!userId) return;
 
-  try {
-    const result = await pool.query(
-      "SELECT id, name, avatar FROM users WHERE id = $1",
-      [userId]
-    );
+    try {
+      const result = await pool.query(
+        "SELECT id, name, avatar FROM users WHERE id = $1",
+        [userId]
+      );
 
-    if (!result.rows.length) return;
+      if (!result.rows.length) return;
 
-    const member = result.rows[0];
-    const id = String(member.id);
+      const member = result.rows[0];
+      const id = String(member.id);
 
-    socket.join("user-" + id);
+      socket.join("user-" + id);
 
-    onlineUsers.set(id, {
-      userId: id,
-      name: member.name,
-      avatar: member.avatar,
-      sockets: new Set([
-        ...(onlineUsers.get(id)?.sockets || []),
-        socket.id
-      ])
-    });
+      let user = onlineUsers.get(id);
 
-    io.emit("online-members",
-      Array.from(onlineUsers.values()).map(u => ({
-        userId: u.userId,
-        name: u.name,
-        avatar: u.avatar
-      }))
-    );
+      if (!user) {
+        user = {
+          userId: id,
+          name: member.name,
+          avatar: member.avatar,
+          sockets: new Set()
+        };
+      }
 
-  } catch (error) {
-    console.error("Eroare membri online:", error);
-  }
-});
+      user.sockets.add(socket.id);
+      onlineUsers.set(id, user);
 
+      broadcastOnlineMembers();
+
+    } catch (error) {
+      console.error("Eroare membri online:", error);
+    }
+  });
 
   socket.on("private-message", (data) => {
     if (!data.receiverId || !data.content) return;
@@ -399,31 +405,9 @@ socket.on("join-user", async (userId) => {
       }
     }
 
-io.emit("online-members", Array.from(onlineUsers.values()).map(u => ({
-  userId: u.userId,
-  name: u.name || "Membru",
-  avatar: u.avatar || "/default-avatar.png"
-})));
-  });
-});
-
-
-  socket.on("private-message", (data) => {
-    if (!data.receiverId || !data.content) return;
-    io.to("user-" + data.receiverId).emit("private-message", data);
+    broadcastOnlineMembers();
   });
 
-  socket.on("call-user", (data) => {
-    io.to("user-" + data.receiverId).emit("incoming-call", data);
-  });
-
-  socket.on("call-signal", (data) => {
-    io.to("user-" + data.receiverId).emit("call-signal", data);
-  });
-
-  socket.on("end-call", (data) => {
-    io.to("user-" + data.receiverId).emit("end-call", data);
-  });
 });
 
 // EDITARE POSTARE - doar autorul poate modifica
