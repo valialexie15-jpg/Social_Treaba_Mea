@@ -432,7 +432,16 @@ socket.data.userId = id;
   };
 
   activeDuels.set(duelId, duel);
+setTimeout(() => {
+  const activeDuel = activeDuels.get(duelId);
 
+  if (!activeDuel) return;
+
+  activeDuels.delete(duelId);
+
+  io.to(duelId).emit("duel-finished", activeDuel);
+  io.emit("duel-list-update", Array.from(activeDuels.values()));
+}, 120000);
   io.emit("duel-list-update", Array.from(activeDuels.values()));
 
   io.to("user-" + invite.senderId).emit("duel-started", duel);
