@@ -428,18 +428,28 @@ socket.on("duel-list-request", () => {
 
     io.emit("duel-list-update", Array.from(activeDuels.values()));
   });
+socket.on("duel-invite", (data) => {
+  const senderId = socket.data.userId;
 
-  socket.on("duel-join", (data) => {
-    const duel = activeDuels.get(data.duelId);
-    if (!duel) return;
+  if (!senderId || !data || !data.receiverId) return;
 
-    socket.join(data.duelId);
+  const receiverId = String(data.receiverId);
 
-    if (!duel.viewers.includes(data.userId)) {
-      duel.viewers.push(data.userId);
-    }
+  if (senderId === receiverId) return;
 
-    io.to(data.duelId).emit("duel-viewers-update", duel.viewers);
+  if (!onlineUsers.has(receiverId)) return;
+
+  const inviteId = "invite-" + Date.now() + "-" + senderId;
+
+  pendingDuelInvites.set(inviteId, {
+    senderId,
+    receiverId,
+    createdAt: Date.now()
+  });
+
+  io.to("user-" + receiverId).emit("duel-invitation", {
+    inviteId,
+    senderId
   });
 
   socket.on("duel-emoji", (data) => {
