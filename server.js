@@ -115,7 +115,21 @@ CREATE TABLE IF NOT EXISTS video_duel_votes (
 
   console.log("Database ready");
 }
+function authenticate(req, res, next) {
+  const header = req.headers.authorization || "";
+  const token = header.startsWith("Bearer ")
+    ? header.slice(7)
+    : "";
 
+  try {
+    req.user = jwt.verify(token, JWT_SECRET);
+    next();
+  } catch {
+    res.status(401).json({
+      error: "Autentificare necesară"
+    });
+  }
+}
 // CREDENTIALE VIDEO TURNIX
 app.get("/api/turn-credentials", authenticate, async (req, res) => {
   try {
