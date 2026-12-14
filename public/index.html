@@ -810,16 +810,32 @@ console.log("OFERTA PRIMITĂ:", pendingOffer.offer);
 }
 
 
-function endCall(notify=true){
- if(notify){
-  const receiverId=Number(document.getElementById("callReceiver").value);
-  if(receiverId&&socket)socket.emit("end-call",{receiverId});
- }
- if(peer){peer.close();peer=null}
- if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}
- document.getElementById("localVideo").srcObject=null;
- document.getElementById("remoteVideo").srcObject=null;
- document.getElementById("callStatus").textContent="Apel închis.";
+function endCall(notify = true) {
+  const receiverId = Number(callReceiverActive);
+
+  if (notify && receiverId && socket) {
+    socket.emit("end-call", { receiverId });
+  }
+
+  if (peer) {
+    peer.onicecandidate = null;
+    peer.ontrack = null;
+    peer.close();
+    peer = null;
+  }
+
+  if (localStream) {
+    localStream.getTracks().forEach(track => track.stop());
+    localStream = null;
+  }
+
+  pendingCandidates = [];
+  pendingOffer = null;
+  callReceiverActive = null;
+
+  document.getElementById("localVideo").srcObject = null;
+  document.getElementById("remoteVideo").srcObject = null;
+  document.getElementById("callStatus").textContent = "Apel închis.";
 }
 
 if(token)init();
