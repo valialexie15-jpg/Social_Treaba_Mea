@@ -746,26 +746,36 @@ async function flushCandidates(){
   }
 }
 
-async function startCall(){
-  try{
-    const receiverId=Number(document.getElementById("callReceiver").value);
-    if(!receiverId)return alert("Introdu ID-ul destinatarului.");
+async function startCall() {
+  try {
+    const receiverId = Number(
+      document.getElementById("callReceiver").value
+    );
 
-    pendingCandidates=[];
+    if (!receiverId) {
+      alert("Introdu ID-ul persoanei pe care o suni.");
+      return;
+    }
+
+    pendingCandidates = [];
+    pendingOffer = null;
+
     await setupPeer(receiverId);
 
-    const offer=await peer.createOffer();
+    const offer = await peer.createOffer();
     await peer.setLocalDescription(offer);
 
-    socket.emit("call-user",{
+    socket.emit("call-user", {
       receiverId,
-      senderId:me.id,
+      senderId: me.id,
       offer
     });
 
-    document.getElementById("callStatus").textContent="Apel inițiat. Așteptăm răspunsul...";
-  }catch(e){
-    alert("Nu s-a putut porni apelul: "+e.message);
+    document.getElementById("callStatus").textContent =
+      "Apel inițiat. Așteptăm răspunsul...";
+  } catch (error) {
+    console.error(error);
+    alert("Apelul video nu a putut fi pornit: " + error.message);
   }
 }
 async function answerCall(){
