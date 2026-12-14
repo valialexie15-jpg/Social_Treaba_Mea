@@ -664,7 +664,7 @@ async function setupPeer(receiverId) {
   const response = await fetch("/api/turn-credentials", {
     method: "GET",
     headers: {
-      "Authorization": "Bearer " + localStorage.getItem("token")
+      "Authorization": "Bearer " + token
     }
   });
 
@@ -808,7 +808,7 @@ if(token)init();
   box.innerHTML="Se încarcă duelurile...";
   try{
     const response=await fetch("/api/duels",{
-      headers:"Authorization": "Bearer " + localStorage.getItem("stll_token")
+      headers:{"Authorization": "Bearer " + token
     });
     const duels=await response.json();
     if(!Array.isArray(duels)||duels.length===0){
