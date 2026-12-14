@@ -658,9 +658,23 @@ function sendMessage(){
  document.getElementById("messageText").value="";
 }
 async function setupPeer(receiverId) {
-  callReceiverActive = receiverId;
+  if (peer) {
+    peer.onicecandidate = null;
+    peer.ontrack = null;
+    peer.close();
+    peer = null;
+  }
 
-  // Cerem serverului credențialele TURN de la Turnix
+  if (localStream) {
+    localStream.getTracks().forEach(track => track.stop());
+    localStream = null;
+  }
+
+  document.getElementById("localVideo").srcObject = null;
+  document.getElementById("remoteVideo").srcObject = null;
+
+  callReceiverActive = Number(receiverId);
+
   const response = await fetch("/api/turn-credentials", {
     method: "GET",
     headers: {
@@ -669,17 +683,15 @@ async function setupPeer(receiverId) {
   });
 
   if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error("Turnix: " + response.status + " " + errorText);
+    throw new Error("Eroare server video: " + response.status);
   }
 
   const data = await response.json();
 
   if (!data.iceServers || !data.iceServers.length) {
-    throw new Error("Turnix nu a returnat serverele ICE.");
+    throw new Error("Nu au fost primite serverele video.");
   }
 
-  // Pornim conexiunea cu serverele STUN și TURN
   peer = new RTCPeerConnection({
     iceServers: data.iceServers
   });
@@ -715,7 +727,6 @@ async function setupPeer(receiverId) {
     }
   };
 
-  // Pornim camera și microfonul
   localStream = await navigator.mediaDevices.getUserMedia({
     video: true,
     audio: true
@@ -727,7 +738,6 @@ async function setupPeer(receiverId) {
     peer.addTrack(track, localStream);
   });
 }
-
 async function flushCandidates(){
   if(!peer || !peer.remoteDescription)return;
   while(pendingCandidates.length){
