@@ -657,47 +657,74 @@ function sendMessage(){
  document.getElementById("messagesList").textContent="Mesaj trimis către "+receiverId;
  document.getElementById("messageText").value="";
 }
+async function setupPeer(receiverId) {
+  callReceiverActive = receiverId;
 
-async function setupPeer(receiverId){
-  callReceiverActive=receiverId;
-  peer=new RTCPeerConnection({
-    iceServers:[{urls:"stun:stun.l.google.com:19302"}]
+  // Cerem serverului credențialele TURN de la Turnix
+  const response = await fetch("/api/turn-credentials", {
+    method: "GET",
+    headers: {
+      "Authorization": "Bearer " + localStorage.getItem("token")
+    }
   });
 
-  peer.onicecandidate=e=>{
-    if(e.candidate){
-      socket.emit("call-signal",{
-        receiverId:callReceiverActive,
-        signal:e.candidate
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error("Turnix: " + response.status + " " + errorText);
+  }
+
+  const data = await response.json();
+
+  if (!data.iceServers || !data.iceServers.length) {
+    throw new Error("Turnix nu a returnat serverele ICE.");
+  }
+
+  // Pornim conexiunea cu serverele STUN și TURN
+  peer = new RTCPeerConnection({
+    iceServers: data.iceServers
+  });
+
+  peer.onicecandidate = e => {
+    if (e.candidate) {
+      socket.emit("call-signal", {
+        receiverId: callReceiverActive,
+        signal: e.candidate
       });
     }
   };
 
-  peer.ontrack=e=>{
-    const remote=document.getElementById("remoteVideo");
-    if(e.streams && e.streams[0]){
-      remote.srcObject=e.streams[0];
-    }else{
-      if(!remote.srcObject) remote.srcObject=new MediaStream();
+  peer.ontrack = e => {
+    const remote = document.getElementById("remoteVideo");
+
+    if (e.streams && e.streams[0]) {
+      remote.srcObject = e.streams[0];
+    } else {
+      if (!remote.srcObject) {
+        remote.srcObject = new MediaStream();
+      }
       remote.srcObject.addTrack(e.track);
     }
-    remote.play().catch(()=>{});
+
+    remote.play().catch(() => {});
   };
 
-  peer.onconnectionstatechange=()=>{
-    document.getElementById("callStatus").textContent=
-      "Conexiune video: "+peer.connectionState;
+  peer.onconnectionstatechange = () => {
+    if (peer) {
+      document.getElementById("callStatus").textContent =
+        "Conexiune video: " + peer.connectionState;
+    }
   };
 
-  localStream=await navigator.mediaDevices.getUserMedia({
-    video:true,
-    audio:true
+  // Pornim camera și microfonul
+  localStream = await navigator.mediaDevices.getUserMedia({
+    video: true,
+    audio: true
   });
 
-  document.getElementById("localVideo").srcObject=localStream;
+  document.getElementById("localVideo").srcObject = localStream;
 
-  localStream.getTracks().forEach(track=>{
-    peer.addTrack(track,localStream);
+  localStream.getTracks().forEach(track => {
+    peer.addTrack(track, localStream);
   });
 }
 
