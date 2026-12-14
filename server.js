@@ -116,19 +116,53 @@ CREATE TABLE IF NOT EXISTS video_duel_votes (
   console.log("Database ready");
 }
 
-function authenticate(req, res, next) {
-  const header = req.headers.authorization || "";
-  const token = header.startsWith("Bearer ")
-    ? header.slice(7)
-    : "";
-
+// CREDENTIALE VIDEO TURNIX
+app.get("/api/turn-credentials", authenticate, async (req, res) => {
   try {
-    req.user = jwt.verify(token, JWT_SECRET);
-    next();
-  } catch {
-    res.status(401).json({ error: "Autentificare necesară" });
+    if (!process.env.TURNIX_API_TOKEN) {
+      return res.status(503).json({
+        error: "Tokenul Turnix nu este configurat."
+      });
+    }
+
+    const clientIp = String(
+      req.headers["x-forwarded-for"] || req.ip
+    ).split(",")[0].trim();
+
+    const response = await fetch(
+      "https://turnix.io/api/v1/credentials/ice",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${process.env.TURNIX_API_TOKEN}`,
+          "Content-Type": "application/json",
+          "X-TURN-CLIENT-IP": clientIp
+        },
+        body: JSON.stringify({ ttl: 3600 })
+      }
+    );
+
+    if (!response.ok) {
+      console.error("Eroare Turnix:", response.status);
+      return res.status(502).json({
+        error: "Nu s-au putut obține serverele video."
+      });
+    }
+
+    const data = await response.json();
+
+    res.json({
+      iceServers: data.iceServers,
+      expiresAt: data.expiresAt
+    });
+
+  } catch (error) {
+    console.error("Eroare conexiune Turnix:", error);
+    res.status(500).json({
+      error: "Eroare la conectarea serverului video."
+    });
   }
-}
+});
 app.post("/api/duels", authenticate, upload.single("video"), async (req, res) => {
   try {
     const opponentId = Number(req.body.opponentId);
