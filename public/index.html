@@ -615,7 +615,53 @@ function connectSocket(){
     socket.emit("join-user", me.id);
     socket.emit("duel-list-request");
   });
+// CERERI LIVE PRIMITE
+socket.on("live-request-received", data => {
+  liveRequests.push(data);
+  displayLiveRequests();
+});
 
+// CERERE ACCEPTATA
+socket.on("live-accepted", data => {
+  alert("Cererea ta a fost acceptată! Ai intrat în LIVE.");
+});
+
+// CERERE REFUZATA
+socket.on("live-refused", data => {
+  alert("Cererea ta de intrare în LIVE a fost refuzată.");
+});
+
+// MEMBRU ACCEPTAT ÎN LIVE
+socket.on("live-guest-accepted", data => {
+  const guest = liveRequests.find(
+    r => String(r.guestId) === String(data.guestId)
+  );
+
+  liveGuests.push(guest || {
+    guestId: data.guestId,
+    guestName: "Membru"
+  });
+
+  liveRequests = liveRequests.filter(
+    r => String(r.guestId) !== String(data.guestId)
+  );
+
+  displayLiveRequests();
+
+  const box = document.getElementById("liveGuestsList");
+  box.innerHTML = "";
+
+  liveGuests.forEach(g => {
+    const p = document.createElement("p");
+    p.textContent = "🟢 " + g.guestName;
+    box.appendChild(p);
+  });
+});
+
+// EROARE LIVE
+socket.on("live-error", message => {
+  alert(message);
+});
   // Actualizare dueluri
   socket.on("duel-list-update", duels => {
     displayDuels(duels);
