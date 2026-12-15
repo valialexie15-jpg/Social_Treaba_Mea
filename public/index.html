@@ -98,7 +98,10 @@ h2{font-size:20px}
 <p id="liveStatus" class="muted">LIVE-ul este oprit.</p>
 
 <h3>🔎 Caută un membru după nume</h3>
-<input id="liveSearch" placeholder="Scrie numele membrului...">
+<div style="display:flex;gap:8px;align-items:center">
+  <input id="liveSearch" placeholder="Scrie numele membrului..." style="flex:1">
+  <button onclick="searchLiveMember()">🔍 Caută</button>
+</div>
 
 <div id="liveMembersList"></div>
 
