@@ -513,7 +513,50 @@ const hostId=Number(socket.data.userId);
 
   io.emit("live-started",{hostId,hostName:onlineUsers.get(String(hostId))?.name||"Utilizator"});
 });
+// SPECTATORI LIVE
+socket.on("live-watch", async data => {
+  const hostId = Number(data.hostId);
+  const viewerId = String(socket.data.userId);
 
+  if (!hostId || !viewerId || hostId === Number(viewerId)) return;
+  if (!activeLives.has(hostId)) return;
+
+  if (!liveViewers.has(hostId)) {
+    liveViewers.set(hostId, new Map());
+  }
+
+  const result = await pool.query(
+    "SELECT id, name FROM users WHERE id=$1",
+    [viewerId]
+  );
+
+  if (!result.rows.length) return;
+
+  liveViewers.get(hostId).set(viewerId, {
+    userId: viewerId,
+    name: result.rows[0].name
+  });
+
+  io.emit("live-viewers-update", {
+    hostId,
+    viewers: Array.from(liveViewers.get(hostId).values())
+  });
+});
+
+// IEȘIRE SPECTATOR LIVE
+socket.on("live-unwatch", data => {
+  const hostId = Number(data.hostId);
+  const viewerId = String(socket.data.userId);
+
+  if (!liveViewers.has(hostId)) return;
+
+  liveViewers.get(hostId).delete(viewerId);
+
+  io.emit("live-viewers-update", {
+    hostId,
+    viewers: Array.from(liveViewers.get(hostId).values())
+  });
+});
 // OPRIRE LIVE
 socket.on("live-stop", () => {
   const hostId=Number(socket.data.userId);
