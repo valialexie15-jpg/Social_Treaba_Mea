@@ -573,8 +573,10 @@ function displayLiveMembers(){
       box.appendChild(row);
     });
 }
+function searchLiveMember(){
+  displayLiveMembers();
+}
 
-document.getElementById("liveSearch").addEventListener("input", displayLiveMembers);
 function displayLiveRequests(){
   const box = document.getElementById("liveRequestsList");
   if(!box) return;
