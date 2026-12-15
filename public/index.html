@@ -558,7 +558,7 @@ function displayLiveMembers(){
       button.textContent = "📩 Invită în LIVE";
 
       button.onclick = () => {
-        socket.emit("live-invite-request", {
+        socket.emit("live-request", {
           hostId: member.userId,
           guestId: me.id,
           guestName: me.name
