@@ -253,6 +253,13 @@ function displayDuelMembers(members){
 
 function displayDuels(duels){
   const list = document.getElementById("duelsList");
+ if(!list) return;
+
+window.currentDuels = duels;
+
+if(window.duelClockInterval){
+  clearInterval(window.duelClockInterval);
+}
   if(!list) return;
 
   if(window.duelClockInterval){
