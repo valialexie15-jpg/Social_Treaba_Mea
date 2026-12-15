@@ -518,7 +518,7 @@ const hostId=Number(socket.data.userId);
 
 // OPRIRE LIVE
 socket.on("live-stop", () => {
-  const hostId = Number(socket.userId);
+  const hostId=Number(socket.data.userId);
   if (!hostId) return;
 
   activeLives.delete(hostId);
