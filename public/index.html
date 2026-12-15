@@ -572,7 +572,41 @@ function displayLiveMembers(){
 }
 
 document.getElementById("liveSearch").addEventListener("input", displayLiveMembers);
+function displayLiveRequests(){
+  const box = document.getElementById("liveRequestsList");
+  if(!box) return;
 
+  box.innerHTML = "";
+
+  liveRequests.forEach(request => {
+    const row = document.createElement("div");
+    row.style.padding = "10px";
+
+    const name = document.createElement("strong");
+    name.textContent = request.guestName + " cere să intre în LIVE";
+
+    const accept = document.createElement("button");
+    accept.textContent = "✅ Acceptă";
+    accept.onclick = () => {
+      socket.emit("live-accept", {
+        hostId: me.id,
+        guestId: request.guestId
+      });
+    };
+
+    const refuse = document.createElement("button");
+    refuse.textContent = "❌ Refuză";
+    refuse.onclick = () => {
+      socket.emit("live-refuse", {
+        hostId: me.id,
+        guestId: request.guestId
+      });
+    };
+
+    row.append(name, accept, refuse);
+    box.appendChild(row);
+  });
+}
 function connectSocket(){
   socket = io();
 
