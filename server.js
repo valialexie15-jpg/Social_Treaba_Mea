@@ -510,7 +510,7 @@ const hostId=Number(socket.data.userId);
   if (!hostId) return;
 
   activeLives.set(hostId, new Set());
-
+liveViewers.set(hostId, new Map());
   io.emit("live-started",{hostId,hostName:onlineUsers.get(String(hostId))?.name||"Utilizator"});
 });
 // SPECTATORI LIVE
