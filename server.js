@@ -557,6 +557,23 @@ socket.on("live-unwatch", data => {
     viewers: Array.from(liveViewers.get(hostId).values())
   });
 });
+  // LISTA LIVE-URILOR ACTIVE
+socket.on("live-list-request", () => {
+  const lives = [];
+
+  for (const hostId of activeLives.keys()) {
+    const host = onlineUsers.get(String(hostId));
+    const viewers = liveViewers.get(hostId) || new Map();
+
+    lives.push({
+      hostId,
+      hostName: host?.name || "Utilizator",
+      viewers: Array.from(viewers.values())
+    });
+  }
+
+  socket.emit("live-list-update", lives);
+});
 // OPRIRE LIVE
 socket.on("live-stop", () => {
   const hostId=Number(socket.data.userId);
