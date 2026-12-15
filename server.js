@@ -379,6 +379,10 @@ app.get("/api/posts/:id/comments", async (req, res) => {
 const onlineUsers = new Map();
 const activeDuels = new Map();
 const pendingDuelInvites = new Map();
+// SISTEM LIVE CU INVITATI
+const activeLives = new Map();
+const pendingLiveRequests = new Map();
+const pendingLiveInvitations = new Map();
 function broadcastOnlineMembers() {
   const members = Array.from(onlineUsers.values()).map(user => ({
     userId: user.userId,
