@@ -474,6 +474,35 @@ socket.on("live-invite-request", (data) => {
     guestName: data.guestName || "Utilizator"
   });
 });
+  // ACCEPTA INVITATIA
+socket.on("live-invitation-accept", (data) => {
+  const hostId = Number(data.hostId);
+  const guestId = Number(data.guestId);
+
+  const requests = pendingLiveInvitations.get(hostId);
+  if (!requests || !requests.has(guestId)) return;
+
+  requests.delete(guestId);
+
+  io.to(`user-${guestId}`).emit("live-invitation-accepted", {
+    hostId
+  });
+});
+
+// REFUZA INVITATIA
+socket.on("live-invitation-refuse", (data) => {
+  const hostId = Number(data.hostId);
+  const guestId = Number(data.guestId);
+
+  const requests = pendingLiveInvitations.get(hostId);
+  if (!requests || !requests.has(guestId)) return;
+
+  requests.delete(guestId);
+
+  io.to(`user-${guestId}`).emit("live-invitation-refused", {
+    hostId
+  });
+});
   
   // CONECTARE MEMBRU
   socket.on("join-user", async (userId) => {
