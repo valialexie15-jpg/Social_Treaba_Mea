@@ -718,7 +718,9 @@ function displayActiveLives() {
     row.style.borderRadius = "8px";
 
     const title = document.createElement("strong");
-    title.textContent = "🔴 " + live.hostName;
+    title.textContent = "🔴 LIVE: " +
+  (live.members || [{name: live.hostName}])
+  .map(m => m.name).join(" + ");
 
     const count = document.createElement("p");
     count.textContent = "👀 Spectatori: " + live.viewers.length;
