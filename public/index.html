@@ -759,10 +759,11 @@ socket.on("live-list-update", lives => {
 socket.on("live-started", data => {
   if (!activeLiveRooms.some(l => Number(l.hostId) === Number(data.hostId))) {
     activeLiveRooms.push({
-      hostId: data.hostId,
-      hostName: data.hostName,
-      viewers: []
-    });
+  hostId: data.hostId,
+  hostName: data.hostName,
+  members: [{ name: data.hostName }],
+  viewers: []
+});
   }
   displayActiveLives();
 });
