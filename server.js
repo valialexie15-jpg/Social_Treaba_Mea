@@ -381,6 +381,7 @@ const activeDuels = new Map();
 const pendingDuelInvites = new Map();
 // SISTEM LIVE CU INVITATI
 const activeLives = new Map();
+const liveViewers = new Map();
 const pendingLiveRequests = new Map();
 const pendingLiveInvitations = new Map();
 function broadcastOnlineMembers() {
