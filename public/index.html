@@ -725,7 +725,23 @@ function displayActiveLives() {
       ? live.viewers.map(v => v.name).join(", ")
       : "Niciun spectator momentan.";
 
-    row.append(title, count, names);
+    const watch = document.createElement("button");
+watch.textContent = "👀 Urmărește LIVE";
+watch.onclick = () => {
+  socket.emit("live-watch", {
+    hostId: live.hostId
+  });
+};
+
+const leave = document.createElement("button");
+leave.textContent = "Ieși din LIVE";
+leave.onclick = () => {
+  socket.emit("live-unwatch", {
+    hostId: live.hostId
+  });
+};
+
+row.append(title, count, names, watch, leave);
     box.appendChild(row);
   });
 }
