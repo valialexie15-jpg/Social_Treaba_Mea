@@ -409,18 +409,27 @@ async function login(){
  }catch(e){document.getElementById("authmsg").textContent=e.message}
 }
 
+
+
 async function init(){
  try{
   me=await request("/me");
-  if(!me)throw Error("Cont inexistent");
+
+  if(!me) throw Error("Cont inexistent");
+
   document.getElementById("auth").classList.add("hidden");
   document.getElementById("app").classList.remove("hidden");
   document.getElementById("myId").textContent=me.id;
   document.getElementById("profileInfo").textContent=me.name+" • "+me.email;
+
   connectSocket();
   await loadPosts();
+
  }catch(e){
-  logout();
+  document.getElementById("authmsg").textContent =
+    "Eroare conectare: " + e.message;
+  document.getElementById("auth").classList.remove("hidden");
+  document.getElementById("app").classList.add("hidden");
  }
 }
 
