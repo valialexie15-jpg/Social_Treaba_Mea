@@ -505,7 +505,7 @@ socket.on("live-invitation-refuse", (data) => {
 });
   // PORNIRE LIVE
 socket.on("live-start", () => {
-  const hostId = Number(socket.userId);
+const hostId=Number(socket.data.userId);
   if (!hostId) return;
 
   activeLives.set(hostId, new Set());
