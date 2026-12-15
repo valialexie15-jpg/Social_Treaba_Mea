@@ -563,6 +563,12 @@ socket.on("live-stop", () => {
   if (!hostId) return;
 
   activeLives.delete(hostId);
+  liveViewers.delete(hostId);
+
+io.emit("live-viewers-update", {
+  hostId,
+  viewers: []
+});
   pendingLiveRequests.delete(hostId);
   pendingLiveInvitations.delete(hostId);
 
