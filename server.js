@@ -510,10 +510,7 @@ const hostId=Number(socket.data.userId);
 
   activeLives.set(hostId, new Set());
 
-  io.emit("live-started", {
-    hostId,
-    hostName: socket.userName || "Utilizator"
-  });
+  io.emit("live-started",{hostId,hostName:onlineUsers.get(String(hostId))?.name||"Utilizator"});
 });
 
 // OPRIRE LIVE
