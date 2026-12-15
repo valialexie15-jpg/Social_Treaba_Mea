@@ -629,6 +629,8 @@ socket.on("duel-refused", () => {
 });
   // Membri online
   socket.on("online-members", async members => {
+   liveMembers = members;
+displayLiveMembers();
     const list = document.getElementById("onlineList");
     const count = document.getElementById("onlineCount");
 
