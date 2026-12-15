@@ -394,7 +394,27 @@ function broadcastOnlineMembers() {
 }
 
 io.on("connection", (socket) => {
+// CERERI PENTRU LIVE
+socket.on("live-request", (data) => {
+  const hostId = Number(data.hostId);
+  const guestId = Number(data.guestId);
 
+  if (!hostId || !guestId) return;
+
+  if (!pendingLiveRequests.has(hostId)) {
+    pendingLiveRequests.set(hostId, new Map());
+  }
+
+  pendingLiveRequests.get(hostId).set(guestId, {
+    guestId,
+    guestName: data.guestName || "Utilizator"
+  });
+
+  io.to(`user-${hostId}`).emit("live-request-received", {
+    guestId,
+    guestName: data.guestName || "Utilizator"
+  });
+});
   // CONECTARE MEMBRU
   socket.on("join-user", async (userId) => {
     if (!userId) return;
