@@ -329,20 +329,7 @@ if(window.duelClockInterval){
     list.appendChild(card);
   });
 
-  window.duelClockInterval = setInterval(() => {
-    duels.forEach(duel => {
-      const remaining = Math.max(
-        0,
-        duel.duration - (Date.now() - duel.startedAt)
-      );
 
- 
-      }
-    });
-
-    
-  , 1000);
-}
 
 function displayDuelsUpdateOnly(){
   document.querySelectorAll(".duel-card h2").forEach(timer => {
