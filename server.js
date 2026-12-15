@@ -503,6 +503,30 @@ socket.on("live-invitation-refuse", (data) => {
     hostId
   });
 });
+  // PORNIRE LIVE
+socket.on("live-start", () => {
+  const hostId = Number(socket.userId);
+  if (!hostId) return;
+
+  activeLives.set(hostId, new Set());
+
+  io.emit("live-started", {
+    hostId,
+    hostName: socket.userName || "Utilizator"
+  });
+});
+
+// OPRIRE LIVE
+socket.on("live-stop", () => {
+  const hostId = Number(socket.userId);
+  if (!hostId) return;
+
+  activeLives.delete(hostId);
+  pendingLiveRequests.delete(hostId);
+  pendingLiveInvitations.delete(hostId);
+
+  io.emit("live-stopped", { hostId });
+});
   
   // CONECTARE MEMBRU
   socket.on("join-user", async (userId) => {
