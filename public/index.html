@@ -697,6 +697,7 @@ function connectSocket(){
     console.log("Conectat la server:", socket.id);
     socket.emit("join-user", me.id);
     socket.emit("duel-list-request");
+   socket.emit("live-list-request");
   });
 // CERERI LIVE PRIMITE
 socket.on("live-request-received", data => {
