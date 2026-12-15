@@ -250,9 +250,14 @@ function displayDuelMembers(members){
   });
 }
 
+
 function displayDuels(duels){
   const list = document.getElementById("duelsList");
   if(!list) return;
+
+  if(window.duelClockInterval){
+    clearInterval(window.duelClockInterval);
+  }
 
   list.innerHTML = "";
 
@@ -271,6 +276,33 @@ function displayDuels(duels){
       " ⚔️ " +
       (duel.player2?.name || "Membru 2");
 
+    const timer = document.createElement("h2");
+    timer.style.textAlign = "center";
+    timer.style.color = "#58d68d";
+    timer.style.fontSize = "32px";
+    timer.style.margin = "12px";
+
+    function updateClock(){
+      const remaining = Math.max(
+        0,
+        duel.duration - (Date.now() - duel.startedAt)
+      );
+
+      const minutes = Math.floor(remaining / 60000);
+      const seconds = Math.floor((remaining % 60000) / 1000);
+
+      timer.textContent =
+        String(minutes).padStart(2,"0") + ":" +
+        String(seconds).padStart(2,"0");
+
+      if(remaining === 0){
+        timer.textContent = "00:00";
+        timer.style.color = "#ff4444";
+      }
+    }
+
+    updateClock();
+
     const viewers = document.createElement("p");
     viewers.textContent =
       "Spectatori: " + (duel.viewers?.length || 0);
@@ -286,10 +318,52 @@ function displayDuels(duels){
       });
     };
 
-    card.append(title, viewers, watch);
+    card.append(title, timer, viewers, watch);
     list.appendChild(card);
   });
+
+  window.duelClockInterval = setInterval(() => {
+    duels.forEach(duel => {
+      const remaining = Math.max(
+        0,
+        duel.duration - (Date.now() - duel.startedAt)
+      );
+
+      if(remaining <= 0){
+        loadDuels();
+      }
+    });
+
+    displayDuelsUpdateOnly();
+  }, 1000);
 }
+
+function displayDuelsUpdateOnly(){
+  document.querySelectorAll(".duel-card h2").forEach(timer => {
+    const card = timer.parentElement;
+    const duel = window.currentDuels?.find(
+      d => (d.player1?.name + " ⚔️ " + d.player2?.name) ===
+      card.querySelector("h3")?.textContent
+    );
+
+    if(!duel) return;
+
+    const remaining = Math.max(
+      0,
+      duel.duration - (Date.now() - duel.startedAt)
+    );
+
+    timer.textContent =
+      String(Math.floor(remaining / 60000)).padStart(2,"0") +
+      ":" +
+      String(Math.floor((remaining % 60000) / 1000)).padStart(2,"0");
+
+    if(remaining === 0){
+      timer.style.color = "#ff4444";
+    }
+  });
+}
+
 async function request(url,options={}){
  const response=await fetch(API+url,{
   ...options,
