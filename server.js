@@ -557,17 +557,43 @@ socket.on("live-unwatch", data => {
     viewers: Array.from(liveViewers.get(hostId).values())
   });
 });
-  // LISTA LIVE-URILOR ACTIVE
-socket.on("live-list-request", () => {
+// LISTA LIVE-URILOR ACTIVE
+socket.on("live-list-request", async () => {
   const lives = [];
 
-  for (const hostId of activeLives.keys()) {
-    const host = onlineUsers.get(String(hostId));
+  for (const [hostId, guests] of activeLives.entries()) {
+    const hostResult = await pool.query(
+      "SELECT id, name FROM users WHERE id=$1",
+      [hostId]
+    );
+
+    if (!hostResult.rows.length) continue;
+
+    const members = [{
+      userId: hostId,
+      name: hostResult.rows[0].name
+    }];
+
+    for (const guestId of guests) {
+      const guestResult = await pool.query(
+        "SELECT id, name FROM users WHERE id=$1",
+        [guestId]
+      );
+
+      if (guestResult.rows.length) {
+        members.push({
+          userId: guestId,
+          name: guestResult.rows[0].name
+        });
+      }
+    }
+
     const viewers = liveViewers.get(hostId) || new Map();
 
     lives.push({
       hostId,
-      hostName: host?.name || "Utilizator",
+      hostName: hostResult.rows[0].name,
+      members,
       viewers: Array.from(viewers.values())
     });
   }
