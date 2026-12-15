@@ -820,13 +820,23 @@ socket.on("call-user", (data) => {
   });
 
   // DECONECTARE
-  socket.on("disconnect", () => {
+socket.on("disconnect", () => {
 
     for (const [userId, user] of onlineUsers) {
       user.sockets.delete(socket.id);
 
       if (user.sockets.size === 0) {
         onlineUsers.delete(userId);
+
+        // Elimină utilizatorul din toate LIVE-urile urmărite
+        for (const [hostId, viewers] of liveViewers) {
+          if (viewers.delete(String(userId))) {
+            io.emit("live-viewers-update", {
+              hostId,
+              viewers: Array.from(viewers.values())
+            });
+          }
+        }
       }
     }
 
