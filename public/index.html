@@ -699,6 +699,70 @@ function connectSocket(){
     socket.emit("duel-list-request");
    socket.emit("live-list-request");
   });
+ let activeLiveRooms = [];
+
+function displayActiveLives() {
+  const box = document.getElementById("activeLivesList");
+  if (!box) return;
+
+  box.innerHTML = "";
+
+  activeLiveRooms.forEach(live => {
+    const row = document.createElement("div");
+    row.style.padding = "12px";
+    row.style.margin = "8px 0";
+    row.style.background = "#19243a";
+    row.style.borderRadius = "8px";
+
+    const title = document.createElement("strong");
+    title.textContent = "🔴 " + live.hostName;
+
+    const count = document.createElement("p");
+    count.textContent = "👀 Spectatori: " + live.viewers.length;
+
+    const names = document.createElement("p");
+    names.textContent = live.viewers.length
+      ? live.viewers.map(v => v.name).join(", ")
+      : "Niciun spectator momentan.";
+
+    row.append(title, count, names);
+    box.appendChild(row);
+  });
+}
+
+socket.on("live-list-update", lives => {
+  activeLiveRooms = lives;
+  displayActiveLives();
+});
+
+socket.on("live-started", data => {
+  if (!activeLiveRooms.some(l => Number(l.hostId) === Number(data.hostId))) {
+    activeLiveRooms.push({
+      hostId: data.hostId,
+      hostName: data.hostName,
+      viewers: []
+    });
+  }
+  displayActiveLives();
+});
+
+socket.on("live-stopped", data => {
+  activeLiveRooms = activeLiveRooms.filter(
+    l => Number(l.hostId) !== Number(data.hostId)
+  );
+  displayActiveLives();
+});
+
+socket.on("live-viewers-update", data => {
+  const live = activeLiveRooms.find(
+    l => Number(l.hostId) === Number(data.hostId)
+  );
+
+  if (live) {
+    live.viewers = data.viewers || [];
+    displayActiveLives();
+  }
+});
 // CERERI LIVE PRIMITE
 socket.on("live-request-received", data => {
   liveRequests.push(data);
