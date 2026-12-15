@@ -88,6 +88,27 @@ h2{font-size:20px}
 <section id="live" class="hidden">
 <div class="card">
 <h2>📹 Apel video</h2>
+ 
+<hr>
+<h2>🔴 LIVE cu membri</h2>
+
+<button onclick="startLive()">🔴 Pornește LIVE</button>
+<button onclick="stopLive()">⏹ Oprește LIVE</button>
+
+<p id="liveStatus" class="muted">LIVE-ul este oprit.</p>
+
+<h3>🔎 Caută un membru după nume</h3>
+<input id="liveSearch" placeholder="Scrie numele membrului...">
+
+<div id="liveMembersList"></div>
+
+<h3>📩 Cereri de intrare în LIVE</h3>
+<div id="liveRequestsList"></div>
+
+<h3>👥 Invitați în LIVE</h3>
+<div id="liveGuestsList"></div>
+<hr>
+ 
 <p class="muted">Introdu ID-ul persoanei pe care dorești să o apelezi.</p>
 <input id="callReceiver" type="number" placeholder="ID utilizator">
 <button onclick="startCall()">Pornește apelul</button>
