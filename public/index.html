@@ -531,6 +531,48 @@ async function loadComments(id,container){
   });
  }catch(e){}
 }
+ 
+let liveMembers = [];
+let liveRequests = [];
+let liveGuests = [];
+
+function displayLiveMembers(){
+  const box = document.getElementById("liveMembersList");
+  const search = document.getElementById("liveSearch").value.toLowerCase().trim();
+
+  box.innerHTML = "";
+
+  liveMembers
+    .filter(member =>
+      String(member.userId) !== String(me.id) &&
+      member.name.toLowerCase().includes(search)
+    )
+    .forEach(member => {
+      const row = document.createElement("div");
+      row.style.padding = "10px";
+
+      const name = document.createElement("strong");
+      name.textContent = member.name;
+
+      const button = document.createElement("button");
+      button.textContent = "📩 Invită în LIVE";
+
+      button.onclick = () => {
+        socket.emit("live-invite-request", {
+          hostId: member.userId,
+          guestId: me.id,
+          guestName: me.name
+        });
+        alert("Invitația a fost trimisă!");
+      };
+
+      row.append(name, button);
+      box.appendChild(row);
+    });
+}
+
+document.getElementById("liveSearch").addEventListener("input", displayLiveMembers);
+
 function connectSocket(){
   socket = io();
 
