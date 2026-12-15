@@ -453,6 +453,28 @@ socket.on("live-refuse", (data) => {
 
   io.to(`user-${guestId}`).emit("live-refused", { hostId });
 });
+  // CERERE DE INVITATIE LA LIVE
+socket.on("live-invite-request", (data) => {
+  const hostId = Number(data.hostId);
+  const guestId = Number(data.guestId);
+
+  if (!hostId || !guestId) return;
+
+  if (!pendingLiveInvitations.has(hostId)) {
+    pendingLiveInvitations.set(hostId, new Map());
+  }
+
+  pendingLiveInvitations.get(hostId).set(guestId, {
+    guestId,
+    guestName: data.guestName || "Utilizator"
+  });
+
+  io.to(`user-${hostId}`).emit("live-invitation-request", {
+    guestId,
+    guestName: data.guestName || "Utilizator"
+  });
+});
+  
   // CONECTARE MEMBRU
   socket.on("join-user", async (userId) => {
     if (!userId) return;
