@@ -415,6 +415,44 @@ socket.on("live-request", (data) => {
     guestName: data.guestName || "Utilizator"
   });
 });
+  // HOSTUL ACCEPTA CEREREA
+socket.on("live-accept", (data) => {
+  const hostId = Number(data.hostId);
+  const guestId = Number(data.guestId);
+
+  const requests = pendingLiveRequests.get(hostId);
+  if (!requests || !requests.has(guestId)) return;
+
+  if (!activeLives.has(hostId)) {
+    activeLives.set(hostId, new Set());
+  }
+
+  const guests = activeLives.get(hostId);
+
+  if (guests.size >= 5) {
+    socket.emit("live-error", "LIVE-ul are deja 5 invitați.");
+    return;
+  }
+
+  guests.add(guestId);
+  requests.delete(guestId);
+
+  io.to(`user-${guestId}`).emit("live-accepted", { hostId });
+  io.to(`user-${hostId}`).emit("live-guest-accepted", { guestId });
+});
+
+// HOSTUL REFUZA CEREREA
+socket.on("live-refuse", (data) => {
+  const hostId = Number(data.hostId);
+  const guestId = Number(data.guestId);
+
+  const requests = pendingLiveRequests.get(hostId);
+  if (!requests || !requests.has(guestId)) return;
+
+  requests.delete(guestId);
+
+  io.to(`user-${guestId}`).emit("live-refused", { hostId });
+});
   // CONECTARE MEMBRU
   socket.on("join-user", async (userId) => {
     if (!userId) return;
