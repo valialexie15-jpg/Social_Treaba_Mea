@@ -750,6 +750,17 @@ function displayActiveLives() {
     const watch = document.createElement("button");
 watch.textContent = "👀 Urmărește LIVE";
 watch.onclick = () => {
+  watchingLiveHost = String(live.hostId);
+  livePendingCandidates = [];
+
+  if (liveViewerPeer) {
+    liveViewerPeer.close();
+    liveViewerPeer = null;
+  }
+
+  document.getElementById("liveRemoteVideo").srcObject = null;
+  document.getElementById("liveViewerVideoBox").style.display = "block";
+
   socket.emit("live-watch", {
     hostId: live.hostId
   });
