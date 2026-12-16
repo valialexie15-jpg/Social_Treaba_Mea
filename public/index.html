@@ -978,7 +978,51 @@ socket.on("call-signal", async data => {
 
   socket.on("end-call", () => endCall(false));
 }
+// PORNIRE CAMERA LIVE
+async function startLive(){
+  try{
+    if(!socket || !me) throw new Error("Nu ești conectat.");
 
+    if(liveStream) return;
+
+    liveStream = await navigator.mediaDevices.getUserMedia({
+      video:true,
+      audio:true
+    });
+
+    const video = document.getElementById("liveLocalVideo");
+    video.srcObject = liveStream;
+
+    document.getElementById("liveHostVideoBox").style.display = "block";
+
+    socket.emit("live-start");
+
+    document.getElementById("liveStatus").textContent =
+      "🔴 Transmisia LIVE este pornită.";
+
+  }catch(error){
+    alert("Nu am putut porni LIVE: " + error.message);
+  }
+}
+
+// OPRIRE CAMERA LIVE
+function stopLive(){
+  if(liveStream){
+    liveStream.getTracks().forEach(track => track.stop());
+    liveStream = null;
+  }
+
+  livePeers.forEach(peer => peer.close());
+  livePeers.clear();
+
+  document.getElementById("liveLocalVideo").srcObject = null;
+  document.getElementById("liveHostVideoBox").style.display = "none";
+
+  if(socket) socket.emit("live-stop");
+
+  document.getElementById("liveStatus").textContent =
+    "LIVE-ul este oprit.";
+}
 function sendMessage(){
  const receiverId=Number(document.getElementById("receiver").value);
  const content=document.getElementById("messageText").value.trim();
