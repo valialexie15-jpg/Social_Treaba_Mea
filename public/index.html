@@ -206,6 +206,8 @@ let liveStream = null;
 let livePeers = new Map();
 let watchingLiveHost = null;
 let liveIceServers = null;
+ let liveViewerPeer = null;
+let livePendingCandidates = [];
 // ===== SISTEM DUELURI LIVE =====
 
 let currentDuelId = null;
