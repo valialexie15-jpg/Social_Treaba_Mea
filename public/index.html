@@ -928,11 +928,25 @@ livePendingCandidates = [];
       if (!livePeer) return;
 
       if (signal.type === "answer") {
-        await livePeer.setRemoteDescription(signal);
-      } else if (signal.candidate) {
-        await livePeer.addIceCandidate(signal);
-      }
+  await livePeer.setRemoteDescription(signal);
+
+  if (livePeer._pendingLiveCandidates) {
+    for (const candidate of livePeer._pendingLiveCandidates) {
+      await livePeer.addIceCandidate(candidate);
     }
+    livePeer._pendingLiveCandidates = [];
+  }
+
+} else if (signal.candidate) {
+  if (!livePeer.remoteDescription) {
+    if (!livePeer._pendingLiveCandidates) {
+      livePeer._pendingLiveCandidates = [];
+    }
+    livePeer._pendingLiveCandidates.push(signal);
+  } else {
+    await livePeer.addIceCandidate(signal);
+  }
+}
 
     // SPECTATORUL PRIMEȘTE CANDIDAȚII ICE AI GAZDEI
     if (senderId === hostId && signal.candidate && liveViewerPeer) {
