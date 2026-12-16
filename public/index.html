@@ -105,6 +105,34 @@ h2{font-size:20px}
   <video id="liveLocalVideo" autoplay muted playsinline
     style="width:100%;max-height:350px;background:#000;border-radius:12px"></video>
 </div>
+ 
+<hr>
+<h3>📺 Membri care sunt LIVE acum</h3>
+<div id="activeLivesList">
+  <p class="muted">Se caută membri LIVE...</p>
+</div>
+
+<hr>
+<h3>👀 LIVE pe care îl urmăresc</h3>
+<div id="liveViewerBox" style="display:none">
+  <video id="liveRemoteVideo" autoplay playsinline
+    style="width:100%;max-height:350px;background:#000;border-radius:12px"></video>
+
+  <p id="liveViewerStatus">Te conectezi la LIVE...</p>
+
+  <h3>❤️ Trimite reacții</h3>
+  <div id="liveEmojiButtons">
+    <button onclick="sendLiveEmoji('❤️')">❤️</button>
+    <button onclick="sendLiveEmoji('😍')">😍</button>
+    <button onclick="sendLiveEmoji('😂')">😂</button>
+    <button onclick="sendLiveEmoji('🔥')">🔥</button>
+    <button onclick="sendLiveEmoji('👏')">👏</button>
+    <button onclick="sendLiveEmoji('👍')">👍</button>
+  </div>
+
+  <button onclick="leaveLive()">🚪 Ieși din LIVE</button>
+</div>
+
 <!-- GRILA VIDEO LIVE CU 4 PARTICIPANTI -->
 <div id="liveParticipantsGrid"
      style="display:grid;
