@@ -656,7 +656,33 @@ io.emit("live-viewers-update", {
       console.error("Eroare membri online:", error);
     }
   });
+// SEMNALIZARE VIDEO LIVE
+socket.on("live-signal", data => {
+  if (!data || !data.hostId || !data.targetId || !data.signal) return;
 
+  const hostId = Number(data.hostId);
+  const targetId = String(data.targetId);
+  const senderId = String(socket.data.userId);
+
+  if (!hostId || !targetId || !senderId) return;
+
+  const viewers = liveViewers.get(hostId);
+  if (!activeLives.has(hostId) || !viewers) return;
+
+  const senderIsHost = Number(senderId) === hostId;
+  const senderIsViewer = viewers.has(senderId);
+
+  if (!senderIsHost && !senderIsViewer) return;
+
+  if (senderIsHost && !viewers.has(targetId)) return;
+  if (senderIsViewer && targetId !== String(hostId)) return;
+
+  io.to("user-" + targetId).emit("live-signal", {
+    hostId,
+    senderId,
+    signal: data.signal
+  });
+});
   // MESAJE PRIVATE
   socket.on("private-message", (data) => {
     if (!data || !data.receiverId || !data.content) return;
