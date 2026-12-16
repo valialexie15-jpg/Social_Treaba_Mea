@@ -860,7 +860,15 @@ socket.on("live-signal", async data => {
     const hostId = String(data.hostId);
     const senderId = String(data.senderId);
     const signal = data.signal;
-
+// PĂSTRARE CANDIDAȚI ICE PRIMIȚI PREA DEVREME
+if (senderId === hostId && signal.candidate) {
+  if (!liveViewerPeer || !liveViewerPeer.remoteDescription) {
+    livePendingCandidates.push(signal);
+  } else {
+    await liveViewerPeer.addIceCandidate(signal);
+  }
+  return;
+}
     // SPECTATORUL PRIMEȘTE OFERTA DE LA GAZDĂ
     if (senderId === hostId && signal.type === "offer") {
       watchingLiveHost = hostId;
