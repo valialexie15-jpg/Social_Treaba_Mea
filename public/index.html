@@ -800,6 +800,56 @@ socket.on("live-viewers-update", data => {
     displayActiveLives();
   }
 });
+ // SPECTATOR NOU - PORNIRE CONEXIUNE VIDEO
+socket.on("live-viewer-joined", async data => {
+  try {
+    if (!liveStream || !data.viewerId) return;
+
+    const viewerId = String(data.viewerId);
+
+    const response = await fetch("/api/turn-credentials", {
+      headers: {
+        "Authorization": "Bearer " + token
+      }
+    });
+
+    if (!response.ok) throw new Error("Serverul TURN nu răspunde.");
+
+    const config = await response.json();
+
+    const livePeer = new RTCPeerConnection({
+      iceServers: config.iceServers
+    });
+
+    livePeers.set(viewerId, livePeer);
+
+    liveStream.getTracks().forEach(track => {
+      livePeer.addTrack(track, liveStream);
+    });
+
+    livePeer.onicecandidate = event => {
+      if (event.candidate) {
+        socket.emit("live-signal", {
+          hostId: me.id,
+          targetId: viewerId,
+          signal: event.candidate
+        });
+      }
+    };
+
+    const offer = await livePeer.createOffer();
+    await livePeer.setLocalDescription(offer);
+
+    socket.emit("live-signal", {
+      hostId: me.id,
+      targetId: viewerId,
+      signal: livePeer.localDescription
+    });
+
+  } catch (error) {
+    console.error("Eroare conexiune spectator LIVE:", error);
+  }
+});
 // CERERI LIVE PRIMITE
 socket.on("live-request-received", data => {
   liveRequests.push(data);
