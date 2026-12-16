@@ -208,6 +208,10 @@ let watchingLiveHost = null;
 let liveIceServers = null;
  let liveViewerPeer = null;
 let livePendingCandidates = [];
+ // PARTICIPANTI VIDEO LIVE
+let liveGuestPeers = new Map();
+let liveGuestStreams = new Map();
+let liveGuestPendingCandidates = new Map();
 // ===== SISTEM DUELURI LIVE =====
 
 let currentDuelId = null;
