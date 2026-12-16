@@ -969,7 +969,7 @@ livePendingCandidates = [];
     await livePeer.addIceCandidate(signal);
   }
 }
-
+    }
     // SPECTATORUL PRIMEȘTE CANDIDAȚII ICE AI GAZDEI
     if (senderId === hostId && signal.candidate && liveViewerPeer) {
       await liveViewerPeer.addIceCandidate(signal);
