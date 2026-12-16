@@ -872,6 +872,63 @@ socket.on("live-viewers-update", data => {
   }
 });
  // SPECTATOR NOU - PORNIRE CONEXIUNE VIDEO
+ // CONECTARE VIDEO GAZDA CU INVITATUL
+socket.on("live-guest-ready", async data => {
+  try {
+    if (!liveStream || !data.guestId) return;
+
+    const guestId = String(data.guestId);
+
+    const response = await fetch("/api/turn-credentials", {
+      headers: {
+        "Authorization": "Bearer " + token
+      }
+    });
+
+    if (!response.ok) throw new Error("Serverul TURN nu răspunde.");
+
+    const config = await response.json();
+    const guestPeer = new RTCPeerConnection({
+      iceServers: config.iceServers
+    });
+
+    livePeers.set(guestId, guestPeer);
+
+    liveStream.getTracks().forEach(track => {
+      guestPeer.addTrack(track, liveStream);
+    });
+
+    guestPeer.ontrack = event => {
+      displayLiveParticipantVideo(
+        guestId,
+        event.streams[0],
+        "Invitat"
+      );
+    };
+
+    guestPeer.onicecandidate = event => {
+      if (event.candidate) {
+        socket.emit("live-signal", {
+          hostId: me.id,
+          targetId: guestId,
+          signal: event.candidate
+        });
+      }
+    };
+
+    const offer = await guestPeer.createOffer();
+    await guestPeer.setLocalDescription(offer);
+
+    socket.emit("live-signal", {
+      hostId: me.id,
+      targetId: guestId,
+      signal: guestPeer.localDescription
+    });
+
+  } catch (error) {
+    console.error("Eroare conectare invitat:", error);
+  }
+});
 socket.on("live-viewer-joined", async data => {
   try {
     if (!liveStream || !data.viewerId) return;
