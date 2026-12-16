@@ -1030,9 +1030,34 @@ socket.on("live-request-received", data => {
   displayLiveRequests();
 });
 
-// CERERE ACCEPTATA
-socket.on("live-accepted", data => {
-  alert("Cererea ta a fost acceptată! Ai intrat în LIVE.");
+// CERERE ACCEPTATA - PORNIRE CAMERA INVITATULUI
+socket.on("live-accepted", async data => {
+  try {
+    alert("Cererea ta a fost acceptată! Pornește camera LIVE.");
+
+    if (liveStream) return;
+
+    liveStream = await navigator.mediaDevices.getUserMedia({
+      video: true,
+      audio: true
+    });
+
+    const grid = document.getElementById("liveParticipantsGrid");
+
+    document.getElementById("liveHostVideoBox").style.display = "none";
+
+    displayLiveParticipantVideo(
+      me.id,
+      liveStream,
+      me.name
+    );
+
+    document.getElementById("liveStatus").textContent =
+      "🟢 Ai intrat ca invitat în LIVE.";
+
+  } catch (error) {
+    alert("Nu am putut porni camera invitatului: " + error.message);
+  }
 });
 
 // CERERE REFUZATA
