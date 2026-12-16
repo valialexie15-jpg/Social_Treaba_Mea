@@ -904,6 +904,11 @@ if (senderId === hostId && signal.candidate) {
       };
 
       await liveViewerPeer.setRemoteDescription(signal);
+     // ADAUGARE CANDIDAȚI ICE PĂSTRAȚI
+for (const candidate of livePendingCandidates) {
+  await liveViewerPeer.addIceCandidate(candidate);
+}
+livePendingCandidates = [];
 
       const answer = await liveViewerPeer.createAnswer();
       await liveViewerPeer.setLocalDescription(answer);
