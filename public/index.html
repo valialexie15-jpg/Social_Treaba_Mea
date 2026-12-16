@@ -976,7 +976,7 @@ socket.on("live-viewer-joined", async data => {
     console.error("Eroare conexiune spectator LIVE:", error);
   }
 });
- // PRIMIRE SEMNAL VIDEO LIVE
+// PRIMIRE SEMNAL VIDEO LIVE
 socket.on("live-signal", async data => {
   try {
     if (!data || !data.signal || !me) return;
@@ -984,18 +984,116 @@ socket.on("live-signal", async data => {
     const hostId = String(data.hostId);
     const senderId = String(data.senderId);
     const signal = data.signal;
-// PĂSTRARE CANDIDAȚI ICE PRIMIȚI PREA DEVREME
-if (senderId === hostId && signal.candidate) {
-  if (!liveViewerPeer || !liveViewerPeer.remoteDescription) {
-    livePendingCandidates.push(signal);
-  } else {
-    await liveViewerPeer.addIceCandidate(signal);
-  }
-  return;
-}
-    // SPECTATORUL PRIMEȘTE OFERTA DE LA GAZDĂ
+
+    // GAZDA PRIMEȘTE RĂSPUNSUL SAU CANDIDAȚII INVITATULUI
+    if (String(me.id) === hostId) {
+      const livePeer = livePeers.get(senderId);
+      if (!livePeer) return;
+
+      if (signal.type === "answer") {
+        await livePeer.setRemoteDescription(signal);
+
+        const pending = livePeer._pendingLiveCandidates || [];
+        for (const candidate of pending) {
+          await livePeer.addIceCandidate(candidate);
+        }
+        livePeer._pendingLiveCandidates = [];
+
+      } else if (signal.candidate) {
+        if (!livePeer.remoteDescription) {
+          if (!livePeer._pendingLiveCandidates) {
+            livePeer._pendingLiveCandidates = [];
+          }
+          livePeer._pendingLiveCandidates.push(signal);
+        } else {
+          await livePeer.addIceCandidate(signal);
+        }
+      }
+      return;
+    }
+
+    // INVITATUL PRIMEȘTE OFERTA SAU CANDIDAȚII GAZDEI
+    if (senderId === hostId && liveStream) {
+      let guestPeer = liveGuestPeers.get(hostId);
+
+      if (signal.type === "offer") {
+        if (guestPeer) guestPeer.close();
+
+        const response = await fetch("/api/turn-credentials", {
+          headers: {
+            "Authorization": "Bearer " + token
+          }
+        });
+
+        if (!response.ok) throw new Error("Nu pot obține serverul TURN.");
+
+        const config = await response.json();
+
+        guestPeer = new RTCPeerConnection({
+          iceServers: config.iceServers
+        });
+
+        liveGuestPeers.set(hostId, guestPeer);
+
+        liveStream.getTracks().forEach(track => {
+          guestPeer.addTrack(track, liveStream);
+        });
+
+        guestPeer.ontrack = event => {
+          displayLiveParticipantVideo(
+            hostId,
+            event.streams[0],
+            "Gazda LIVE"
+          );
+        };
+
+        guestPeer.onicecandidate = event => {
+          if (event.candidate) {
+            socket.emit("live-signal", {
+              hostId: Number(hostId),
+              targetId: hostId,
+              signal: event.candidate
+            });
+          }
+        };
+
+        await guestPeer.setRemoteDescription(signal);
+
+        const pending = liveGuestPendingCandidates.get(hostId) || [];
+        for (const candidate of pending) {
+          await guestPeer.addIceCandidate(candidate);
+        }
+        liveGuestPendingCandidates.delete(hostId);
+
+        const answer = await guestPeer.createAnswer();
+        await guestPeer.setLocalDescription(answer);
+
+        socket.emit("live-signal", {
+          hostId: Number(hostId),
+          targetId: hostId,
+          signal: guestPeer.localDescription
+        });
+
+        return;
+      }
+
+      if (signal.candidate) {
+        if (!guestPeer || !guestPeer.remoteDescription) {
+          if (!liveGuestPendingCandidates.has(hostId)) {
+            liveGuestPendingCandidates.set(hostId, []);
+          }
+          liveGuestPendingCandidates.get(hostId).push(signal);
+        } else {
+          await guestPeer.addIceCandidate(signal);
+        }
+      }
+      return;
+    }
+
+    // SPECTATORUL PRIMEȘTE OFERTA GAZDEI
     if (senderId === hostId && signal.type === "offer") {
       watchingLiveHost = hostId;
+      livePendingCandidates = [];
 
       const response = await fetch("/api/turn-credentials", {
         headers: {
@@ -1028,11 +1126,11 @@ if (senderId === hostId && signal.candidate) {
       };
 
       await liveViewerPeer.setRemoteDescription(signal);
-     // ADAUGARE CANDIDAȚI ICE PĂSTRAȚI
-for (const candidate of livePendingCandidates) {
-  await liveViewerPeer.addIceCandidate(candidate);
-}
-livePendingCandidates = [];
+
+      for (const candidate of livePendingCandidates) {
+        await liveViewerPeer.addIceCandidate(candidate);
+      }
+      livePendingCandidates = [];
 
       const answer = await liveViewerPeer.createAnswer();
       await liveViewerPeer.setLocalDescription(answer);
@@ -1046,35 +1144,13 @@ livePendingCandidates = [];
       return;
     }
 
-    // GAZDA PRIMEȘTE RĂSPUNSUL SPECTATORULUI
-    if (String(me.id) === hostId) {
-      const livePeer = livePeers.get(senderId);
-      if (!livePeer) return;
-
-      if (signal.type === "answer") {
-  await livePeer.setRemoteDescription(signal);
-
-  if (livePeer._pendingLiveCandidates) {
-    for (const candidate of livePeer._pendingLiveCandidates) {
-      await livePeer.addIceCandidate(candidate);
-    }
-    livePeer._pendingLiveCandidates = [];
-  }
-
-} else if (signal.candidate) {
-  if (!livePeer.remoteDescription) {
-    if (!livePeer._pendingLiveCandidates) {
-      livePeer._pendingLiveCandidates = [];
-    }
-    livePeer._pendingLiveCandidates.push(signal);
-  } else {
-    await livePeer.addIceCandidate(signal);
-  }
-}
-    }
-    // SPECTATORUL PRIMEȘTE CANDIDAȚII ICE AI GAZDEI
-    if (senderId === hostId && signal.candidate && liveViewerPeer) {
-      await liveViewerPeer.addIceCandidate(signal);
+    // SPECTATORUL PRIMEȘTE CANDIDAȚII GAZDEI
+    if (senderId === hostId && signal.candidate) {
+      if (!liveViewerPeer || !liveViewerPeer.remoteDescription) {
+        livePendingCandidates.push(signal);
+      } else {
+        await liveViewerPeer.addIceCandidate(signal);
+      }
     }
 
   } catch (error) {
