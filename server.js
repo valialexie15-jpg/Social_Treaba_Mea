@@ -430,10 +430,10 @@ socket.on("live-accept", (data) => {
 
   const guests = activeLives.get(hostId);
 
-  if (guests.size >= 5) {
-    socket.emit("live-error", "LIVE-ul are deja 5 invitați.");
-    return;
-  }
+  if (guests.size >= 3) {
+  socket.emit("live-error", "LIVE-ul permite maximum 3 invitați și gazda.");
+  return;
+}
 
   guests.add(guestId);
   requests.delete(guestId);
