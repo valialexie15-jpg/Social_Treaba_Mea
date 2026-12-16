@@ -659,6 +659,7 @@ io.emit("live-viewers-update", {
       console.error("Eroare membri online:", error);
     }
   });
+
 // SEMNALIZARE VIDEO LIVE
 socket.on("live-signal", data => {
   if (!data || !data.hostId || !data.targetId || !data.signal) return;
@@ -669,16 +670,30 @@ socket.on("live-signal", data => {
 
   if (!hostId || !targetId || !senderId) return;
 
+  const guests = activeLives.get(hostId);
   const viewers = liveViewers.get(hostId);
-  if (!activeLives.has(hostId) || !viewers) return;
 
-  const senderIsHost = Number(senderId) === hostId;
-  const senderIsViewer = viewers.has(senderId);
+  if (!guests) return;
 
-  if (!senderIsHost && !senderIsViewer) return;
+  const senderIsHost = senderId === String(hostId);
+  const senderIsGuest = guests.has(senderId);
+  const senderIsViewer = viewers && viewers.has(senderId);
 
-  if (senderIsHost && !viewers.has(targetId)) return;
-  if (senderIsViewer && targetId !== String(hostId)) return;
+  const targetIsHost = targetId === String(hostId);
+  const targetIsGuest = guests.has(targetId);
+  const targetIsViewer = viewers && viewers.has(targetId);
+
+  // GAZDA ȘI INVITAȚII SE POT CONECTA ÎNTRE EI
+  if (senderIsHost || senderIsGuest) {
+    if (!targetIsHost && !targetIsGuest && !targetIsViewer) return;
+    if (senderId === targetId) return;
+  }
+  // SPECTATORUL SE CONECTEAZĂ DOAR LA GAZDĂ
+  else if (senderIsViewer) {
+    if (!targetIsHost) return;
+  } else {
+    return;
+  }
 
   io.to("user-" + targetId).emit("live-signal", {
     hostId,
@@ -686,6 +701,7 @@ socket.on("live-signal", data => {
     signal: data.signal
   });
 });
+
   // MESAJE PRIVATE
   socket.on("private-message", (data) => {
     if (!data || !data.receiverId || !data.content) return;
