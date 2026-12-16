@@ -536,7 +536,10 @@ socket.on("live-watch", async data => {
     userId: viewerId,
     name: result.rows[0].name
   });
-
+socket.to("user-" + hostId).emit("live-viewer-joined", {
+  viewerId,
+  viewerName: result.rows[0].name
+});
   io.emit("live-viewers-update", {
     hostId,
     viewers: Array.from(liveViewers.get(hostId).values())
