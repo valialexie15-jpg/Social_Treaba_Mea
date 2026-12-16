@@ -852,6 +852,84 @@ socket.on("live-viewer-joined", async data => {
     console.error("Eroare conexiune spectator LIVE:", error);
   }
 });
+ // PRIMIRE SEMNAL VIDEO LIVE
+socket.on("live-signal", async data => {
+  try {
+    if (!data || !data.signal || !me) return;
+
+    const hostId = String(data.hostId);
+    const senderId = String(data.senderId);
+    const signal = data.signal;
+
+    // SPECTATORUL PRIMEȘTE OFERTA DE LA GAZDĂ
+    if (senderId === hostId && signal.type === "offer") {
+      watchingLiveHost = hostId;
+
+      const response = await fetch("/api/turn-credentials", {
+        headers: {
+          "Authorization": "Bearer " + token
+        }
+      });
+
+      if (!response.ok) throw new Error("Nu pot obține serverul TURN.");
+
+      const config = await response.json();
+
+      liveViewerPeer = new RTCPeerConnection({
+        iceServers: config.iceServers
+      });
+
+      liveViewerPeer.ontrack = event => {
+        const video = document.getElementById("liveRemoteVideo");
+        video.srcObject = event.streams[0];
+        document.getElementById("liveViewerVideoBox").style.display = "block";
+      };
+
+      liveViewerPeer.onicecandidate = event => {
+        if (event.candidate) {
+          socket.emit("live-signal", {
+            hostId: Number(hostId),
+            targetId: hostId,
+            signal: event.candidate
+          });
+        }
+      };
+
+      await liveViewerPeer.setRemoteDescription(signal);
+
+      const answer = await liveViewerPeer.createAnswer();
+      await liveViewerPeer.setLocalDescription(answer);
+
+      socket.emit("live-signal", {
+        hostId: Number(hostId),
+        targetId: hostId,
+        signal: liveViewerPeer.localDescription
+      });
+
+      return;
+    }
+
+    // GAZDA PRIMEȘTE RĂSPUNSUL SPECTATORULUI
+    if (String(me.id) === hostId) {
+      const livePeer = livePeers.get(senderId);
+      if (!livePeer) return;
+
+      if (signal.type === "answer") {
+        await livePeer.setRemoteDescription(signal);
+      } else if (signal.candidate) {
+        await livePeer.addIceCandidate(signal);
+      }
+    }
+
+    // SPECTATORUL PRIMEȘTE CANDIDAȚII ICE AI GAZDEI
+    if (senderId === hostId && signal.candidate && liveViewerPeer) {
+      await liveViewerPeer.addIceCandidate(signal);
+    }
+
+  } catch (error) {
+    console.error("Eroare semnalizare LIVE:", error);
+  }
+});
 // CERERI LIVE PRIMITE
 socket.on("live-request-received", data => {
   liveRequests.push(data);
