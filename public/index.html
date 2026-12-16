@@ -220,7 +220,9 @@ let liveGuestStreams = new Map();
 let liveGuestPendingCandidates = new Map();
 
  // AFIȘARE CAMERE PARTICIPANȚI LIVE
-function displayLiveParticipantVideo(userId, stream, name) {
+function displayLiveParticipantVideo(userId, stream, name)socket.emit("live-guest-ready", {
+  hostId: data.hostId
+}); {
   const grid = document.getElementById("liveParticipantsGrid");
   if (!grid) return;
 
