@@ -100,7 +100,17 @@ h2{font-size:20px}
 <button onclick="stopLive()">⏹ Oprește LIVE</button>
 <button onclick="showPage('duels')" style="background:#e04444">⚔️ DUEL</button>
 <p id="liveStatus" class="muted">LIVE-ul este oprit.</p>
- 
+ <div id="liveHostVideoBox" style="display:none">
+  <h3>📹 Camera mea LIVE</h3>
+  <video id="liveLocalVideo" autoplay muted playsinline
+    style="width:100%;max-height:350px;background:#000;border-radius:12px"></video>
+</div>
+
+<div id="liveViewerVideoBox" style="display:none">
+  <h3>📺 LIVE urmărit</h3>
+  <video id="liveRemoteVideo" autoplay playsinline
+    style="width:100%;max-height:350px;background:#000;border-radius:12px"></video>
+</div>
 
 <h3>🔎 Caută un membru după nume</h3>
 <div style="display:flex;gap:8px;align-items:center">
