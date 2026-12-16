@@ -772,6 +772,17 @@ leave.onclick = () => {
   socket.emit("live-unwatch", {
     hostId: live.hostId
   });
+
+  if (liveViewerPeer) {
+    liveViewerPeer.close();
+    liveViewerPeer = null;
+  }
+
+  livePendingCandidates = [];
+  watchingLiveHost = null;
+
+  document.getElementById("liveRemoteVideo").srcObject = null;
+  document.getElementById("liveViewerVideoBox").style.display = "none";
 };
 
 row.append(title, count, names, watch, leave);
