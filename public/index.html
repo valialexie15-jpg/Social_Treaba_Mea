@@ -201,6 +201,11 @@ let localStream=null;
 let pendingOffer=null;
 let pendingCandidates=[];
 let callReceiverActive=null;
+ // SISTEM VIDEO LIVE
+let liveStream = null;
+let livePeers = new Map();
+let watchingLiveHost = null;
+let liveIceServers = null;
 // ===== SISTEM DUELURI LIVE =====
 
 let currentDuelId = null;
