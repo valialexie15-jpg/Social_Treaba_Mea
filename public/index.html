@@ -222,6 +222,40 @@ let liveGuestPendingCandidates = new Map();
 let liveGuestPeers = new Map();
 let liveGuestStreams = new Map();
 let liveGuestPendingCandidates = new Map();
+ // AFIȘARE CAMERE PARTICIPANȚI LIVE
+function displayLiveParticipantVideo(userId, stream, name) {
+  const grid = document.getElementById("liveParticipantsGrid");
+  if (!grid) return;
+
+  let videoBox = document.getElementById("live-video-" + userId);
+
+  if (!videoBox) {
+    videoBox = document.createElement("div");
+    videoBox.id = "live-video-" + userId;
+    videoBox.style.background = "#000";
+    videoBox.style.borderRadius = "10px";
+    videoBox.style.padding = "5px";
+
+    const title = document.createElement("p");
+    title.textContent = name || "Participant LIVE";
+    title.style.margin = "4px";
+
+    const video = document.createElement("video");
+    video.autoplay = true;
+    video.playsInline = true;
+    video.style.width = "100%";
+    video.style.borderRadius = "8px";
+
+    videoBox.appendChild(title);
+    videoBox.appendChild(video);
+    grid.appendChild(videoBox);
+  }
+
+  const video = videoBox.querySelector("video");
+  if (video.srcObject !== stream) {
+    video.srcObject = stream;
+  }
+}
 // ===== SISTEM DUELURI LIVE =====
 
 let currentDuelId = null;
