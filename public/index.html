@@ -1299,6 +1299,11 @@ socket.on("live-guest-accepted", data => {
   });
 });
 
+// PRIMIRE MESAJE CHAT LIVE
+socket.on("live-chat-message", data => {
+  displayLiveChatMessage(data);
+});
+
 // EROARE LIVE
 socket.on("live-error", message => {
   alert(message);
