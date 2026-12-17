@@ -117,9 +117,17 @@ h2{font-size:20px}
   <h3>📹 Camera mea LIVE</h3>
   <video id="liveLocalVideo" autoplay muted playsinline
     style="width:100%;max-height:350px;background:#000;border-radius:12px"></video>
-  <textarea id="postText" placeholder="Scrie în chat în cameră live ..."></textarea>
-   <h2>Mesaje direct pe camera live/</h2>
-  <button onclick="send mesaj livechat">▶️ Trimite mesaj</button>
+<div id="liveHostChatMessages" style="height:150px;overflow-y:auto;background:#18243a;border-radius:10px;padding:10px;margin:10px 0">
+  <p>💬 Chat LIVE</p>
+</div>
+
+<div style="display:flex;gap:8px;margin:10px 0">
+  <input id="liveHostChatInput" type="text"
+    placeholder="Scrie un mesaj..."
+    style="flex:1;padding:12px;border-radius:20px;border:0">
+  <button onclick="sendLiveChatMessage(true)"
+    style="width:48px;border-radius:50%;font-size:22px">➤</button>
+</div>
 </div>
  
 <hr>
