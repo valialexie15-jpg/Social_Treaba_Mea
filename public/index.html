@@ -1479,6 +1479,55 @@ function stopLive(){
   document.getElementById("liveStatus").textContent =
     "LIVE-ul este oprit.";
 }
+ 
+function sendLiveChatMessage(isHost = false) {
+  if (!socket || !me) return;
+
+  const input = document.getElementById(
+    isHost ? "liveHostChatInput" : "liveChatInput"
+  );
+
+  const content = input.value.trim();
+
+  if (!content) return;
+
+  const hostId = isHost ? me.id : watchingLiveHost;
+
+  if (!hostId) {
+    alert("Nu ești conectat la un LIVE.");
+    return;
+  }
+
+  socket.emit("live-chat-message", {
+    hostId: Number(hostId),
+    content
+  });
+
+  input.value = "";
+}
+
+function displayLiveChatMessage(data) {
+  const boxes = [
+    document.getElementById("liveHostChatMessages"),
+    document.getElementById("liveChatMessages")
+  ];
+
+  boxes.forEach(box => {
+    if (!box) return;
+
+    const item = document.createElement("p");
+    item.textContent = "💬 " + data.senderName + ": " + data.content;
+    item.style.margin = "6px 0";
+
+    box.appendChild(item);
+    box.scrollTop = box.scrollHeight;
+
+    while (box.children.length > 50) {
+      box.firstChild.remove();
+    }
+  });
+}
+
 function sendMessage(){
  const receiverId=Number(document.getElementById("receiver").value);
  const content=document.getElementById("messageText").value.trim();
