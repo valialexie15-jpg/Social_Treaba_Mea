@@ -82,8 +82,19 @@ h2{font-size:20px}
 <section id="messages" class="hidden">
 <div class="card">
 <h2>💬 Mesaje private</h2>
- <h2>Mesaje în camera live/</h2>
- <button onclick="mesaj chatLive ()">▶️Trimite mesaj</button>
+ 
+<div id="liveHostChatMessages" style="height:150px;overflow-y:auto;background:#18243a;border-radius:10px;padding:10px;margin:10px 0">
+  <p>💬 Chat LIVE</p>
+</div>
+
+<div style="display:flex;gap:8px;margin:10px 0">
+  <input id="liveHostChatInput" type="text"
+    placeholder="Scrie un mesaj..."
+    style="flex:1;padding:12px;border-radius:20px;border:0">
+  <button onclick="sendLiveChatMessage(true)"
+    style="width:48px;border-radius:50%;font-size:22px">➤</button>
+</div>
+
 <input id="receiver" type="number" placeholder="ID-ul utilizatorului destinatar">
 <textarea id="messageText" placeholder="Scrie mesajul..."></textarea>
 <button onclick="sendMessage()">Trimite mesaj</button>
