@@ -562,6 +562,57 @@ socket.to("user-" + hostId).emit("live-viewer-joined", {
   });
 });
 
+// CHAT COMUN LIVE
+socket.on("live-chat-message", async data => {
+  try {
+    const hostId = Number(data.hostId);
+    const senderId = String(socket.data.userId);
+    const content = String(data.content || "").trim();
+
+    if (!hostId || !senderId || !content) return;
+    if (content.length > 500) return;
+    if (!activeLives.has(hostId)) return;
+
+    const isHost = Number(senderId) === hostId;
+    const viewers = liveViewers.get(hostId);
+
+    if (!isHost && !viewers?.has(senderId)) return;
+
+    const result = await pool.query(
+      "SELECT name FROM users WHERE id=$1",
+      [senderId]
+    );
+
+    if (!result.rows.length) return;
+
+    const message = {
+      hostId,
+      senderId,
+      senderName: result.rows[0].name,
+      content,
+      createdAt: new Date().toISOString()
+    };
+
+    const recipients = new Set([String(hostId)]);
+
+    if (viewers) {
+      viewers.forEach(viewer => {
+        recipients.add(String(viewer.userId));
+      });
+    }
+
+    recipients.forEach(userId => {
+      io.to("user-" + userId).emit(
+        "live-chat-message",
+        message
+      );
+    });
+
+  } catch (error) {
+    console.error("Eroare chat LIVE:", error);
+  }
+});
+
 // IEȘIRE SPECTATOR LIVE
 socket.on("live-unwatch", data => {
   const hostId = Number(data.hostId);
