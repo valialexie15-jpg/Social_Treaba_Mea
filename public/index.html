@@ -1500,7 +1500,9 @@ function sendLiveChatMessage(isHost = false) {
     isHost ? "liveHostChatInput" : "liveChatInput"
   );
 
-  const content = input.value.trim();
+  if (!input) return;
+
+const content = input.value.trim();
 
   if (!content) return;
 
