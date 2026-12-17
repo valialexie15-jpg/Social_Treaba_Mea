@@ -1194,7 +1194,7 @@ socket.on("live-signal", async data => {
       liveViewerPeer.ontrack = event => {
         const video = document.getElementById("liveRemoteVideo");
         video.srcObject = event.streams[0];
-        document.getElementById("liveViewerVideoBox").style.display = "block";
+        document.getElementById("liveViewerBox").style.display = "block";
       };
 
       liveViewerPeer.onicecandidate = event => {
