@@ -779,29 +779,44 @@ socket.on("live-signal", data => {
     });
   });
 
-  // APEL VIDEO
+  // APEL VIDEO - SEMNALIZARE
 socket.on("call-user", (data) => {
   if (!data || !data.receiverId || !data.offer) return;
 
-  io.to("user-" + data.receiverId).emit("incoming-call", {
-    senderId: socket.data.userId,
+  const senderId = String(socket.data.userId);
+  const receiverId = String(data.receiverId);
+
+  if (!senderId || senderId === receiverId) return;
+
+  io.to("user-" + receiverId).emit("incoming-call", {
+    senderId,
     offer: data.offer
   });
 });
 
-  socket.on("call-signal", (data) => {
-    if (!data || !data.receiverId || !data.signal) return;
+socket.on("call-signal", (data) => {
+  if (!data || !data.receiverId || !data.signal) return;
 
-    io.to("user-" + data.receiverId).emit("call-signal", {
-      signal: data.signal
-    });
+  const senderId = String(socket.data.userId);
+  const receiverId = String(data.receiverId);
+
+  if (!senderId || senderId === receiverId) return;
+
+  io.to("user-" + receiverId).emit("call-signal", {
+    senderId,
+    signal: data.signal
   });
+});
 
-  socket.on("end-call", (data) => {
-    if (!data || !data.receiverId) return;
+socket.on("end-call", (data) => {
+  if (!data || !data.receiverId) return;
 
-    io.to("user-" + data.receiverId).emit("end-call");
+  const receiverId = String(data.receiverId);
+
+  io.to("user-" + receiverId).emit("end-call", {
+    senderId: String(socket.data.userId)
   });
+});
 
   // INVITATIE LA DUEL
   socket.on("duel-invite", (data) => {
