@@ -416,24 +416,8 @@ socket.on("live-request", (data) => {
     guestName: data.guestName || "Utilizator"
   });
 });
-  // HOSTUL ACCEPTA CEREREA
+// HOSTUL ACCEPTA CEREREA
 socket.on("live-accept", (data) => {
-  // INVITATUL ESTE PREGATIT VIDEO
-socket.on("live-guest-ready", data => {
-  if (!data || !data.hostId) return;
-
-  const hostId = Number(data.hostId);
-  const guestId = String(socket.data.userId);
-
-  const guests = activeLives.get(hostId);
-
-  if (!guests || !guests.has(guestId)) return;
-
-  io.to("user-" + hostId).emit("live-guest-ready", {
-    hostId,
-    guestId
-  });
-});
   const hostId = Number(data.hostId);
   const guestId = Number(data.guestId);
 
@@ -447,15 +431,31 @@ socket.on("live-guest-ready", data => {
   const guests = activeLives.get(hostId);
 
   if (guests.size >= 3) {
-  socket.emit("live-error", "LIVE-ul permite maximum 3 invitați și gazda.");
-  return;
-}
+    socket.emit("live-error", "LIVE-ul permite maximum 3 invitați și gazda.");
+    return;
+  }
 
   guests.add(guestId);
   requests.delete(guestId);
 
   io.to(`user-${guestId}`).emit("live-accepted", { hostId });
   io.to(`user-${hostId}`).emit("live-guest-accepted", { guestId });
+});
+
+// INVITATUL ESTE PREGATIT VIDEO
+socket.on("live-guest-ready", (data) => {
+  if (!data || !data.hostId) return;
+
+  const hostId = Number(data.hostId);
+  const guestId = String(socket.data.userId);
+
+  const guests = activeLives.get(hostId);
+  if (!guests || !guests.has(guestId)) return;
+
+  io.to("user-" + hostId).emit("live-guest-ready", {
+    hostId,
+    guestId
+  });
 });
 
 // HOSTUL REFUZA CEREREA
