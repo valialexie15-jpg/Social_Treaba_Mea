@@ -1653,71 +1653,13 @@ async function startCall() {
     pendingCandidates = [];
     pendingOffer = null;
 
-    await setupPeer(receiverId);
-
-    const offer = await peer.createOffer();
-    await peer.setLocalDescription(offer);
-
-    socket.emit("call-user", {
-      receiverId,
-      senderId: me.id,
-      offer
-    });
-
-    document.getElementById("callStatus").textContent =
-      "Apel inițiat. Așteptăm răspunsul...";
-  } catch (error) {
-    console.error(error);
-    alert("Apelul video nu a putut fi pornit: " + error.message);
-  }
-}
-async function answerCall() {
-  try {
-    if (!pendingOffer) {
-      alert("Nu ai un apel în așteptare.");
-      return;
-    }
-
-    const incoming = pendingOffer;
-    const receiverId = Number(incoming.senderId);
-
-    await setupPeer(receiverId);
-
-    await peer.setRemoteDescription(
-      new RTCSessionDescription(incoming.offer)
-    );
-
-    await flushCandidates();
-
-    const answer = await peer.createAnswer();
-    await peer.setLocalDescription(answer);
-
-    socket.emit("call-signal", {
-      receiverId,
-      signal: peer.localDescription
-    });
-
-    document.getElementById("callStatus").textContent =
-      "Răspuns trimis. Se conectează video...";
-
-    pendingOffer = null;
-
-  } catch (error) {
-    console.error("Eroare acceptare apel:", error);
-    alert("Nu s-a putut accepta apelul: " + error.message);
-  }
-}
-
-function endCall(notify = true) {
-  const receiverId = Number(callReceiverActive);
-
-  if (notify && receiverId && socket) {
-    socket.emit("end-call", { receiverId });
+    
+async function setupPeer(receiverId) {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw new Error("Browserul nu permite accesul la cameră. Deschide aplicația prin HTTPS.");
   }
 
   if (peer) {
-    peer.onicecandidate = null;
-    peer.ontrack = null;
     peer.close();
     peer = null;
   }
@@ -1726,6 +1668,76 @@ function endCall(notify = true) {
     localStream.getTracks().forEach(track => track.stop());
     localStream = null;
   }
+
+  const localVideo = document.getElementById("localVideo");
+  const remoteVideo = document.getElementById("remoteVideo");
+
+  localVideo.srcObject = null;
+  remoteVideo.srcObject = null;
+
+  callReceiverActive = Number(receiverId);
+
+  document.getElementById("callStatus").textContent =
+    "Se solicită accesul la cameră și microfon...";
+
+  localStream = await navigator.mediaDevices.getUserMedia({
+    video: true,
+    audio: true
+  });
+
+  localVideo.srcObject = localStream;
+  localVideo.muted = true;
+  await localVideo.play();
+
+  const response = await fetch("/api/turn-credentials", {
+    method: "GET",
+    headers: {
+      "Authorization": "Bearer " + token
+    }
+  });
+
+  if (!response.ok) {
+    throw new Error("Eroare server video: " + response.status);
+  }
+
+  const data = await response.json();
+
+  if (!data.iceServers || !data.iceServers.length) {
+    throw new Error("Nu au fost primite serverele video.");
+  }
+
+  peer = new RTCPeerConnection({
+    iceServers: data.iceServers
+  });
+
+  peer.onicecandidate = event => {
+    if (event.candidate) {
+      socket.emit("call-signal", {
+        receiverId: callReceiverActive,
+        signal: event.candidate
+      });
+    }
+  };
+
+  peer.ontrack = event => {
+    if (event.streams && event.streams[0]) {
+      remoteVideo.srcObject = event.streams[0];
+    }
+    remoteVideo.play().catch(() => {});
+  };
+
+  peer.onconnectionstatechange = () => {
+    if (peer) {
+      document.getElementById("callStatus").textContent =
+        "Conexiune video: " + peer.connectionState;
+    }
+  };
+
+  localStream.getTracks().forEach(track => {
+    peer.addTrack(track, localStream);
+  });
+}
+
 
   pendingCandidates = [];
   pendingOffer = null;
