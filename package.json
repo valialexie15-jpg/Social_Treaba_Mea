@@ -1,6 +1,7 @@
 {
   "name": "social-treaba-mea",
   "version": "1.0.0",
+  "packageManager": "npm@10.8.2",
   "description": "Social_Treaba_Mea",
   "main": "server.js",
   "scripts": {
