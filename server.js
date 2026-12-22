@@ -35,8 +35,8 @@ const io = new Server(server, {
   cors: { origin: "*" }
 });
 
-const uploadDir = path.join(__dirname, "uploads");
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir);
+const uploadDir = process.env.UPLOAD_DIR || "/tmp/uploads";
+if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 
 app.use("/uploads", express.static(uploadDir));
 
@@ -1099,13 +1099,16 @@ app.get("*", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
+const startServer = () => server.listen(PORT, "0.0.0.0", () => {
+  console.log("Social_Treaba_Mea online on port " + PORT);
+});
+
 initDatabase()
-  .then(() => server.listen(PORT, "0.0.0.0", () => {
-    console.log("Social_Treaba_Mea online on port " + PORT);
-  }))
+  .then(startServer)
   .catch(err => {
     console.error("Database startup error:", err);
-    process.exit(1);
+    console.error("Starting the server anyway; the database must be reachable for the app to work.");
+    startServer();
   });
 app.post("/api/me/avatar", authenticate, async (req, res) => {
   try {
